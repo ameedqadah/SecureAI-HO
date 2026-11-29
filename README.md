@@ -11,4 +11,4 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 6 simulation telemetry and dataset generation](documentation/dataset.md)
 - [Phase 7 ML negative-control evaluation](documentation/ml-evaluation.md)
 
-The Phase 7 evaluation pipeline ran on Windows Python 3.11. The radio-only negative control produced ROC AUC 0.5 for both trained classifiers. Unknown-behavior evaluation remains pending independently labeled telemetry.
+Phase 7 evaluated both a radio-only negative control and a synthetic held-out behavior pilot on Windows Python 3.11. Validation of behavioral scores on ns-3 or field telemetry remains open.
