@@ -15,6 +15,7 @@
 
 #include <openssl/crypto.h>
 
+#include <chrono>
 #include <memory>
 #include <stdexcept>
 #endif
@@ -166,6 +167,7 @@ main(int argc, char* argv[])
             const auto now = Simulator::Now().GetMilliSeconds();
             const char* reason = "unprovisioned";
             bool verified = false;
+            const auto verificationStart = std::chrono::steady_clock::now();
             if (targetSecurity && target == targetCell && ueDevice->GetRrc()->GetRnti() == rnti)
             {
                 reason = "verification_failed";
@@ -184,6 +186,8 @@ main(int argc, char* argv[])
                     reason = "crypto_error";
                 }
             }
+            const auto verificationUs = std::chrono::duration<double, std::micro>(
+                std::chrono::steady_clock::now() - verificationStart).count();
             if (verified)
             {
                 reason = "mutually_verified";
@@ -207,7 +211,8 @@ main(int argc, char* argv[])
             std::cout << "security_decision time_ns=" << Simulator::Now().GetNanoSeconds()
                       << " time_ms=" << now << " target_cell_id=" << target
                       << " reason=" << reason << " policy_action=" << policyAction
-                      << " risk_fixture=" << riskFixture << '\n';
+                      << " risk_fixture=" << riskFixture
+                      << " verification_host_us=" << verificationUs << '\n';
             return action == secureai::HandoverAction::Allow;
         };
     }
