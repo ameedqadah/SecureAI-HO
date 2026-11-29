@@ -26,5 +26,6 @@ SecureAI-HO is a university research prototype for security-aware handover in si
 - [Phase 11 matched simulator evaluation](documentation/evaluation.md)
 - [Follow-up mobility validation on ns-3 measurements](documentation/mobility-validation.md)
 - [Follow-up recovery after withheld transfers](documentation/recovery.md)
+- [Follow-up security exchange over simulated UDP](documentation/security-transport.md)
 
-The prototype covers the modeled A3/X2 handover path. Validation of ML-assisted handover and end-to-end security exchange over a modeled network remains future work.
+The prototype covers the modeled A3/X2 handover path and includes a standalone UDP transport experiment. ML-assisted handover validation and integration of the networked exchange into the A3 gate remain future work.

@@ -28,11 +28,21 @@ if(NS3_BUILD)
     target_compile_definitions(secureai-ho-secure PRIVATE SECUREAI_SECURITY)
     target_include_directories(secureai-ho-secure SYSTEM PRIVATE "${NS3_BUILD}/include")
     target_link_libraries(secureai-ho-secure PRIVATE handover-security handover-policy)
-    foreach(module nr applications internet mobility network core)
+    foreach(module nr applications internet mobility network core point-to-point)
         find_library(NS3_${module} NAMES "ns3.49-${module}-default"
                      PATHS "${NS3_BUILD}/lib" NO_DEFAULT_PATH REQUIRED)
         target_link_libraries(secureai-ho-secure PRIVATE "${NS3_${module}}")
     endforeach()
+    add_executable(secureai-ho-transport ../simulation/secureai-ho-transport.cc)
+    target_include_directories(secureai-ho-transport SYSTEM PRIVATE "${NS3_BUILD}/include")
+    target_link_libraries(secureai-ho-transport PRIVATE handover-security "${NS3_point-to-point}"
+                          "${NS3_internet}" "${NS3_network}" "${NS3_core}")
+    add_test(NAME transport-timely COMMAND secureai-ho-transport
+             --oneWayMs=10 --deadlineMs=100 --expect=accepted --expectTarget=accepted)
+    add_test(NAME transport-late-confirmation COMMAND secureai-ho-transport
+             --oneWayMs=60 --deadlineMs=100 --expect=timeout --expectTarget=accepted)
+    add_test(NAME transport-expired-request COMMAND secureai-ho-transport
+             --oneWayMs=110 --deadlineMs=300 --expect=timeout --expectTarget=expired)
     add_test(NAME secure-handover COMMAND secureai-ho-secure --handover=secure)
     add_test(NAME deny-unprovisioned COMMAND secureai-ho-secure --handover=secure-unprovisioned)
     add_test(NAME deny-invalid-key COMMAND secureai-ho-secure --handover=secure-invalid-key)

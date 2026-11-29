@@ -14,7 +14,7 @@ cmake --build "$HOME/secureai-ho-toolchain/reproduction-build" -j 4
 ctest --test-dir "$HOME/secureai-ho-toolchain/reproduction-build" --output-on-failure
 ```
 
-Expect eight passing suites, including the secure transfer, credential rejection and high-risk review cases.
+Expect eleven passing suites, including secure transfer, credential rejection, high-risk review and the standalone transport cases.
 
 ## End-to-end results
 
