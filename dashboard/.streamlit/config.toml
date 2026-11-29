@@ -1,0 +1,22 @@
+[theme]
+base = "dark"
+primaryColor = "#59CDE0"
+backgroundColor = "#101827"
+secondaryBackgroundColor = "#192437"
+textColor = "#EEF5FF"
+borderColor = "#33465F"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "6px"
+chartCategoricalColors = ["#66B5FF", "#50D6BA", "#F6AB72", "#AFA5FF"]
+dataframeHeaderBackgroundColor = "#192437"
+
+[theme.sidebar]
+backgroundColor = "#0B1320"
+secondaryBackgroundColor = "#192437"
+
+[server]
+address = "127.0.0.1"
+
+[browser]
+gatherUsageStats = false
