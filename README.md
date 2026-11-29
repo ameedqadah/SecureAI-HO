@@ -7,5 +7,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 2 NR baseline and run instructions](documentation/baseline.md)
 - [Phase 3 measurement-driven handover](documentation/handover.md)
 - [Phase 4 experimental handover authentication](documentation/security.md)
+- [Phase 5 defensive fixtures](documentation/defense-fixtures.md)
 
-Phase 4 passed on Ubuntu 24.04 via WSL 2. The experimental A3 security gate allows mutually verified transfers and denies transfers with missing or mismatched credentials.
+Phase 5 passed on Ubuntu 24.04 via WSL 2. The defensive fixtures record verification decisions for invalid and valid contexts, including authenticated bursts that require behavioral analysis.
