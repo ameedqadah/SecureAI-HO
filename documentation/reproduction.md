@@ -1,0 +1,38 @@
+# Reproduce SecureAI-HO
+
+The repository contains source code, setup commands, test cases and the defense deliverables. A compact snapshot of the final campaign is available in [reports/evidence](../reports/evidence). Large or transient generated outputs are ignored in Git.
+
+## Simulator and regression suite
+
+1. Use [Phase 1](environment.md) to build the pinned ns-3.49 and 5G-LENA revisions on Ubuntu 24.04. Keep that build under the Linux filesystem.
+2. From the repository root in Ubuntu Bash, configure the project against that simulator build. Use a fresh CMake output directory for a clean checkout.
+
+```bash
+CXX=g++-13 cmake -S security -B "$HOME/secureai-ho-toolchain/reproduction-build" \
+  -G Ninja -DNS3_BUILD="$HOME/secureai-ho-toolchain/ns-3.49/build"
+cmake --build "$HOME/secureai-ho-toolchain/reproduction-build" -j 4
+ctest --test-dir "$HOME/secureai-ho-toolchain/reproduction-build" --output-on-failure
+```
+
+Expect eight passing suites, including the secure transfer, credential rejection and high-risk review cases.
+
+## End-to-end results
+
+From the repository root in Ubuntu Bash:
+
+```bash
+python3 datasets/generate.py \
+  --binary "$HOME/secureai-ho-toolchain/reproduction-build/secureai-ho-secure" \
+  --output datasets/generated/phase6-verified
+python3 -m experiments.evaluate \
+  --binary "$HOME/secureai-ho-toolchain/reproduction-build/secureai-ho-secure" \
+  --output results/runs/phase11-final
+```
+
+Use fresh output directories. The dataset has 36 runs and 164 matched observations. The final campaign has 60 runs. Compare simulated fields against the [committed evidence](../reports/evidence/runs.csv). Host CPU, elapsed verification time, peak RSS and binary hashes can vary by build or host.
+
+Continue in Windows PowerShell using the independent pinned environments for the [offline ML evaluation](ml-evaluation.md), [PQC benchmark](pqc.md) and [dashboard](dashboard.md). Plotting instructions are in the [evaluation guide](evaluation.md).
+
+## Defense format
+
+Open [defense.html](../reports/defense.html) in a browser and use the navigation buttons or arrow keys. The deck reads its evidence figure from the adjacent `evidence` directory. Keep the directory layout when copying it to another machine. Browser printing outputs all nine slides. The main report includes the architecture and experiment diagrams, and the accompanying Q&A covers measurement and security limitations.

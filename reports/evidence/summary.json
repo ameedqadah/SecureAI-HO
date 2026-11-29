@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "simulator_sha256": "cdd172b15b2166b560eaa0c37d129c80c722eb0f6e22a52850098d542c0db90e",
+  "rng_seed": 1,
+  "rng_groups": 6,
+  "speeds_mps": [
+    10,
+    12
+  ],
+  "arms": {
+    "stock_a3": {
+      "runs": 12,
+      "handover_starts": 12,
+      "handover_completions": 12,
+      "allows": 0,
+      "rejects": 0,
+      "reviews": 0,
+      "metrics": {
+        "handover_latency_ms": {
+          "n": 12,
+          "mean": 3.53455,
+          "sample_sd": 0.0
+        },
+        "udp_loss_fraction": {
+          "n": 12,
+          "mean": 0.00125,
+          "sample_sd": 0.0
+        },
+        "udp_payload_goodput_mbps": {
+          "n": 12,
+          "mean": 0.409088,
+          "sample_sd": 0.0
+        },
+        "verification_mean_us": {
+          "n": 0,
+          "mean": null,
+          "sample_sd": null
+        },
+        "host_cpu_s": {
+          "n": 12,
+          "mean": 1.0025,
+          "sample_sd": 0.048076643355829604
+        },
+        "peak_rss_kib": {
+          "n": 12,
+          "mean": 41749.666666666664,
+          "sample_sd": 93.13073248575539
+        }
+      }
+    },
+    "verified_overlay": {
+      "runs": 12,
+      "handover_starts": 12,
+      "handover_completions": 12,
+      "allows": 12,
+      "rejects": 0,
+      "reviews": 0,
+      "metrics": {
+        "handover_latency_ms": {
+          "n": 12,
+          "mean": 3.53455,
+          "sample_sd": 0.0
+        },
+        "udp_loss_fraction": {
+          "n": 12,
+          "mean": 0.00125,
+          "sample_sd": 0.0
+        },
+        "udp_payload_goodput_mbps": {
+          "n": 12,
+          "mean": 0.409088,
+          "sample_sd": 0.0
+        },
+        "verification_mean_us": {
+          "n": 12,
+          "mean": 29.983,
+          "sample_sd": 1.8514355118516685
+        },
+        "host_cpu_s": {
+          "n": 12,
+          "mean": 0.9875,
+          "sample_sd": 0.018647446815241848
+        },
+        "peak_rss_kib": {
+          "n": 12,
+          "mean": 44570,
+          "sample_sd": 61.08116805455746
+        }
+      }
+    },
+    "missing_credential": {
+      "runs": 12,
+      "handover_starts": 0,
+      "handover_completions": 0,
+      "allows": 0,
+      "rejects": 76,
+      "reviews": 0,
+      "metrics": {
+        "handover_latency_ms": {
+          "n": 0,
+          "mean": null,
+          "sample_sd": null
+        },
+        "udp_loss_fraction": {
+          "n": 12,
+          "mean": 0.0,
+          "sample_sd": 0.0
+        },
+        "udp_payload_goodput_mbps": {
+          "n": 12,
+          "mean": 0.4096,
+          "sample_sd": 0.0
+        },
+        "verification_mean_us": {
+          "n": 12,
+          "mean": 0.23073253968253968,
+          "sample_sd": 0.04112289001783833
+        },
+        "host_cpu_s": {
+          "n": 12,
+          "mean": 0.9916666666666667,
+          "sample_sd": 0.01946247360403809
+        },
+        "peak_rss_kib": {
+          "n": 12,
+          "mean": 41712,
+          "sample_sd": 67.36602866565475
+        }
+      }
+    },
+    "invalid_credential": {
+      "runs": 12,
+      "handover_starts": 0,
+      "handover_completions": 0,
+      "allows": 0,
+      "rejects": 76,
+      "reviews": 0,
+      "metrics": {
+        "handover_latency_ms": {
+          "n": 0,
+          "mean": null,
+          "sample_sd": null
+        },
+        "udp_loss_fraction": {
+          "n": 12,
+          "mean": 0.0,
+          "sample_sd": 0.0
+        },
+        "udp_payload_goodput_mbps": {
+          "n": 12,
+          "mean": 0.4096,
+          "sample_sd": 0.0
+        },
+        "verification_mean_us": {
+          "n": 12,
+          "mean": 25.296273015873016,
+          "sample_sd": 2.7035911205127547
+        },
+        "host_cpu_s": {
+          "n": 12,
+          "mean": 1.0008333333333332,
+          "sample_sd": 0.03088345639315458
+        },
+        "peak_rss_kib": {
+          "n": 12,
+          "mean": 44557.666666666664,
+          "sample_sd": 116.35004655492551
+        }
+      }
+    },
+    "high_risk_fixture": {
+      "runs": 12,
+      "handover_starts": 0,
+      "handover_completions": 0,
+      "allows": 0,
+      "rejects": 0,
+      "reviews": 76,
+      "metrics": {
+        "handover_latency_ms": {
+          "n": 0,
+          "mean": null,
+          "sample_sd": null
+        },
+        "udp_loss_fraction": {
+          "n": 12,
+          "mean": 0.0,
+          "sample_sd": 0.0
+        },
+        "udp_payload_goodput_mbps": {
+          "n": 12,
+          "mean": 0.4096,
+          "sample_sd": 0.0
+        },
+        "verification_mean_us": {
+          "n": 12,
+          "mean": 27.299255952380953,
+          "sample_sd": 2.589634947501256
+        },
+        "host_cpu_s": {
+          "n": 12,
+          "mean": 1.0016666666666667,
+          "sample_sd": 0.02480224818744293
+        },
+        "peak_rss_kib": {
+          "n": 12,
+          "mean": 44627,
+          "sample_sd": 61.38107496318685
+        }
+      }
+    }
+  },
+  "paired_overlay_minus_stock": {
+    "handover_latency_ms": {
+      "n": 6,
+      "mean": 0.0,
+      "sample_sd": 0.0,
+      "bootstrap_95_percentile_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "udp_loss_fraction": {
+      "n": 6,
+      "mean": 0.0,
+      "sample_sd": 0.0,
+      "bootstrap_95_percentile_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "udp_payload_goodput_mbps": {
+      "n": 6,
+      "mean": 0.0,
+      "sample_sd": 0.0,
+      "bootstrap_95_percentile_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "host_cpu_s": {
+      "n": 6,
+      "mean": -0.014999999999999994,
+      "sample_sd": 0.03178049716414141,
+      "bootstrap_95_percentile_interval": [
+        -0.03833333333333335,
+        0.005833333333333339
+      ]
+    },
+    "peak_rss_kib": {
+      "n": 6,
+      "mean": 2820.3333333333335,
+      "sample_sd": 86.41681935055621,
+      "bootstrap_95_percentile_interval": [
+        2762.6666666666665,
+        2881.3333333333335
+      ]
+    }
+  }
+}

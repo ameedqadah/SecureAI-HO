@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureAI-HO · Research defense</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f9f9;
+      --navy: #132638;
+      --ink: #142b3a;
+      --muted: #465e6b;
+      --teal: #006d64;
+      --rule: #c4d5d9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e6edef; color: var(--ink); font: 400 18px/1.45 system-ui, sans-serif; }
+    main { width: min(94vw, 1180px); margin: min(3vh, 28px) auto 12px; }
+    .slide { min-height: min(52.875vw, 664px); padding: clamp(22px, 4.8vw, 60px); background: var(--paper); }
+    .slide + .slide { margin-top: 16px; }
+    .slide[hidden] { display: none; }
+    .slide:not([hidden]) { margin-top: 0; }
+    .cover { display: grid; align-content: center; background: var(--navy); color: #edf8fa; }
+    .cover p { color: #a7ded6; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1 { font-size: clamp(2.7rem, 8vw, 6rem); line-height: 1.04; letter-spacing: -.045em; }
+    h2 { max-width: 25ch; font-size: clamp(1.75rem, 4.15vw, 3.4rem); line-height: 1.1; letter-spacing: -.035em; }
+    h3 { font-size: clamp(1.05rem, 2.1vw, 1.52rem); }
+    .cover p { margin-top: 18px; max-width: 34ch; font-size: clamp(1.15rem, 3vw, 2rem); }
+    .lead { max-width: 62ch; margin: 22px 0 30px; font-size: clamp(1rem, 2.2vw, 1.45rem); color: var(--muted); }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; margin-top: 30px; }
+    .columns section { border-top: 2px solid var(--rule); padding-top: 15px; }
+    .columns p { margin-top: 8px; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0; list-style: none; margin: 28px 0; }
+    .flow li { padding-bottom: 4px; font-size: clamp(.95rem, 1.9vw, 1.25rem); font-weight: 650; border-bottom: 2px solid #48a498; }
+    .flow li + li::before { content: "→"; margin-right: 12px; color: var(--teal); }
+    .metric { color: var(--teal); display: block; font-size: clamp(1.8rem, 5vw, 3.5rem); font-weight: 720; line-height: 1.2; }
+    .takeaway { margin-top: 24px; max-width: 75ch; }
+    figure { margin-top: 18px; }
+    figure img { display: block; width: 100%; max-height: 355px; object-fit: contain; object-position: left; }
+    figcaption, .note { margin-top: 12px; color: var(--muted); font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--rule); }
+    th { color: var(--teal); }
+    nav { width: min(94vw, 1180px); margin: 0 auto 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    nav[hidden] { display: none; }
+    button { font: inherit; padding: 7px 15px; color: var(--paper); background: var(--navy); border: 1px solid var(--navy); border-radius: 4px; cursor: pointer; }
+    button:disabled { opacity: .42; cursor: default; }
+    button:focus-visible { outline: 3px solid #007c77; outline-offset: 3px; }
+    a { color: var(--teal); }
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .columns { grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
+      .slide { min-height: 64vh; }
+      th, td { padding: 8px 4px; }
+    }
+    @page { size: 13.333in 7.5in; margin: 0; }
+    @media print {
+      body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      main { width: 100%; margin: 0; }
+      .slide, .slide[hidden] { display: block !important; min-height: 7.5in; padding: .65in; margin: 0 !important; break-after: page; }
+      .cover { display: grid !important; }
+      nav { display: none !important; }
+      .slide:last-child { break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section id="slide-1" class="slide cover" aria-labelledby="title-1">
+    <h1 id="title-1">SecureAI-HO</h1>
+    <p>An experimental security gate for 5G NR handover</p>
+  </section>
+
+  <section id="slide-2" class="slide" aria-labelledby="title-2">
+    <h2 id="title-2">Research question</h2>
+    <p class="lead">Can a simulator-side gate withhold unverified candidates while retaining successful handovers for verified candidates?</p>
+    <div class="columns">
+      <section><h3>Implemented</h3><p>Mutual credential verification before the A3-selected transfer reaches gNB RRC.</p></section>
+      <section><h3>Evaluated offline</h3><p>Radio-only credential classification and anomaly scoring on labeled synthetic windows.</p></section>
+    </div>
+  </section>
+
+  <section id="slide-3" class="slide" aria-labelledby="title-3">
+    <h2 id="title-3">Handover decision path</h2>
+    <ol class="flow" aria-label="Decision sequence">
+      <li>UE measurement</li><li>A3 selects a gNB</li><li>Mutual verification</li><li>Policy decides</li><li>RRC starts if allowed</li>
+    </ol>
+    <div class="columns">
+      <section><h3>Context protection</h3><p>Directional HKDF-SHA256 keys, AES-256-GCM, timestamp and sequence checks, and a request-bound confirmation.</p></section>
+      <section><h3>Policy</h3><p>Failed verification always rejects. A verified high-risk test input is held for review.</p></section>
+    </div>
+    <p class="note">Modeled X2 handover with locally provisioned credentials and an in-process exchange.</p>
+  </section>
+
+  <section id="slide-4" class="slide" aria-labelledby="title-4">
+    <h2 id="title-4">Matched simulator campaign</h2>
+    <ol class="flow" aria-label="Experiment sequence">
+      <li>6 RNG groups</li><li>2 UE speeds</li><li>5 policy arms</li><li>60 runs</li>
+    </ol>
+    <div class="columns">
+      <section><h3>Radio and traffic</h3><p>Two gNBs, one mobile UE, speeds of 10 and 12 m/s, and a nine-second observation horizon.</p></section>
+      <section><h3>Comparisons</h3><p>Stock A3, verified overlay, missing credentials, mismatched credentials, and a fixed high-risk input.</p></section>
+    </div>
+  </section>
+
+  <section id="slide-5" class="slide" aria-labelledby="title-5">
+    <h2 id="title-5">Handover and UDP outcomes</h2>
+    <figure>
+      <img src="evidence/comparison.png" alt="Stock A3 and the verified overlay completed 12 of 12 runs and lost 0.125% of packets. Each withholding arm completed zero of 12 and recorded zero packet loss.">
+      <figcaption>When the gate withheld a transfer, the UE stayed on the source cell during the nine-second window.</figcaption>
+    </figure>
+  </section>
+
+  <section id="slide-6" class="slide" aria-labelledby="title-6">
+    <h2 id="title-6">Latency and verification</h2>
+    <div class="columns">
+      <section><span class="metric">3.535 ms</span><h3>Simulated RRC latency</h3><p>Equal in the stock and verified arms at logged precision.</p></section>
+      <section><span class="metric">29.98 µs</span><h3>Host verification time</h3><p>Mean elapsed time with a sample standard deviation of 1.85 µs.</p></section>
+    </div>
+    <p class="takeaway">Verification ran before the RRC start trace without advancing simulation time. The host measurement cannot predict signaling latency.</p>
+  </section>
+
+  <section id="slide-7" class="slide" aria-labelledby="title-7">
+    <h2 id="title-7">Offline machine learning</h2>
+    <table>
+      <thead><tr><th>Experiment</th><th>Observed outcome</th></tr></thead>
+      <tbody>
+        <tr><td>Credential classification from ns-3 radio measurements</td><td>ROC-AUC 0.500 for Random Forest and XGBoost</td></tr>
+        <tr><td>Held-out synthetic weak-target behavior vs benign bursts</td><td>ROC-AUC 0.880 for Isolation Forest. 26 of 64 flagged at the chosen threshold.</td></tr>
+      </tbody>
+    </table>
+    <p class="takeaway">Matched first reports carried the same radio measurements across credential conditions. The synthetic behavior result needs validation on measured simulator or field telemetry.</p>
+  </section>
+
+  <section id="slide-8" class="slide" aria-labelledby="title-8">
+    <h2 id="title-8">Post-quantum feasibility</h2>
+    <p class="lead">Standalone HPKE measurements for a 64-byte payload.</p>
+    <table>
+      <thead><tr><th>Suite</th><th>Envelope (bytes)</th><th>Encrypt + decrypt (µs)</th></tr></thead>
+      <tbody>
+        <tr><td>X25519</td><td>112</td><td>108.5</td></tr>
+        <tr><td>ML-KEM-768</td><td>1,168</td><td>96.2</td></tr>
+        <tr><td>X-Wing hybrid</td><td>1,200</td><td>182.3</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Local library benchmark. No cellular messages were simulated in this experiment.</p>
+  </section>
+
+  <section id="slide-9" class="slide" aria-labelledby="title-9">
+    <h2 id="title-9">Conclusions and next experiment</h2>
+    <div class="columns">
+      <section><h3>Observed in the campaign</h3><p>The overlay completed all verified transfers and rejected all 152 credential-invalid candidate events.</p></section>
+      <section><h3>Needed for a stronger claim</h3><p>Model message exchange and reconnection. Collect independently labeled authenticated behavior, then compare ML-assisted policy with the rules-only gate.</p></section>
+    </div>
+    <p class="takeaway"><a href="research-report.md">Research report and references</a> · <a href="defense-qa.md">Defense questions</a> · <a href="evidence/summary.json">Experiment statistics</a></p>
+  </section>
+</main>
+<nav aria-label="Slide navigation" hidden>
+  <button type="button" id="previous">Previous</button>
+  <output id="position" aria-live="polite"></output>
+  <button type="button" id="next">Next</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const position = document.getElementById("position");
+  const requested = slides.findIndex(slide => "#" + slide.id === window.location.hash);
+  let index = Math.max(requested, 0);
+  function show(request) {
+    index = Math.min(Math.max(request, 0), slides.length - 1);
+    slides.forEach((slide, number) => { slide.hidden = number !== index; });
+    position.textContent = (index + 1) + " / " + slides.length;
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    window.scrollTo(0, 0);
+  }
+  previous.addEventListener("click", () => show(index - 1));
+  next.addEventListener("click", () => show(index + 1));
+  document.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1}[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    show(target);
+  });
+  document.querySelector("nav").hidden = false;
+  show(index);
+</script>
+</body>
+</html>

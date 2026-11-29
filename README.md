@@ -1,6 +1,16 @@
 # SecureAI-HO
 
-SecureAI-HO is a university research project on security-aware handover in simulated 5G NR networks. The planned comparison covers a radio baseline, a rules-based security overlay, and an ML-assisted overlay with mandatory cryptographic checks.
+SecureAI-HO is a university research prototype for security-aware handover in simulated 5G NR networks. It adds a credential check and policy gate to measurement-driven A3 handover. Its 60-run evaluation compares stock A3, the verified overlay and controlled withholding cases. ML evaluation and post-quantum benchmarking run offline.
+
+## Report and reproduction
+
+- [Research report and diagrams](reports/research-report.md)
+- [Offline defense presentation](reports/defense.html)
+- [Defense Q&A](reports/defense-qa.md)
+- [Reproduction guide](documentation/reproduction.md)
+- [Final campaign evidence](reports/evidence)
+
+## Engineering milestones
 
 - [Phase 0 feasibility and roadmap](documentation/phase-0.md)
 - [Phase 1 environment and acceptance checks](documentation/environment.md)
@@ -15,4 +25,4 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 10 experiment dashboard](documentation/dashboard.md)
 - [Phase 11 matched simulator evaluation](documentation/evaluation.md)
 
-Phase 11 completed a 60-run matched evaluation of stock A3, the verified overlay and controlled gate outcomes. ML remains an offline research component.
+The prototype covers the modeled A3/X2 handover path. Validation of ML-assisted handover and end-to-end security exchange over a modeled network remains future work.
