@@ -32,6 +32,7 @@ main(int argc, char* argv[])
     std::string riskFixture = "none";
     std::string mobilityProfile = "steady";
     bool recordPhy = false;
+    bool observeRecovery = false;
     CommandLine command(__FILE__);
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
@@ -40,6 +41,8 @@ main(int argc, char* argv[])
     command.AddValue("mobilityProfile", "Experimental movement: steady, drift, weave, or stop-go",
                      mobilityProfile);
     command.AddValue("recordPhy", "Record UE PHY measurements for the first two seconds", recordPhy);
+    command.AddValue("observeRecovery", "Use the 19-second A3 recovery observation window",
+                     observeRecovery);
 #ifdef SECUREAI_SECURITY
     command.AddValue("riskFixture", "Synthetic policy input: none, low, or high", riskFixture);
 #endif
@@ -71,10 +74,15 @@ main(int argc, char* argv[])
         return 2;
     }
     const bool useA3 = handoverMode != "off";
+    if (observeRecovery && !useA3)
+    {
+        std::cerr << "Recovery observation requires an A3 handover mode.\n";
+        return 2;
+    }
     const bool expectReview = handoverMode == "secure" && riskFixture == "high";
     const bool withholdTarget =
         handoverMode == "a3-reject" || (secure && (handoverMode != "secure" || expectReview));
-    const double duration = useA3 ? 9 : 3;
+    const uint32_t duration = observeRecovery ? 19 : (useA3 ? 9 : 3);
     RngSeedManager::SetSeed(seed);
     RngSeedManager::SetRun(run);
 
@@ -270,12 +278,21 @@ main(int argc, char* argv[])
         };
     }
 #endif
-    uint16_t connectedCell = 0;
-    auto onConnection = [&connectedCell](uint64_t imsi, uint16_t cell, uint16_t rnti) {
-        connectedCell = cell;
+    uint16_t initialCell = 0;
+    uint32_t connections = 0;
+    auto onConnection = [&](uint64_t imsi, uint16_t cell, uint16_t rnti) {
+        if (++connections == 1)
+        {
+            initialCell = cell;
+        }
         std::cout << "rrc_connection"
                   << " time_s=" << Simulator::Now().GetSeconds() << " imsi=" << imsi
-                  << " cell_id=" << cell << " rnti=" << rnti << '\n';
+                  << " cell_id=" << cell << " rnti=" << rnti;
+        if (observeRecovery)
+        {
+            std::cout << " time_ns=" << Simulator::Now().GetNanoSeconds();
+        }
+        std::cout << '\n';
     };
     const bool traceConnected = ueDevice->GetRrc()->TraceConnectWithoutContext(
         "ConnectionEstablished",
@@ -287,6 +304,26 @@ main(int argc, char* argv[])
     uint32_t targetReports = 0;
     uint16_t completedCell = 0;
     Time handoverStart;
+    uint32_t linkFailures = 0;
+    Time lastRx;
+    Time maxRxGap;
+    Time rxBeforeFirstFailure;
+    Time rxAfterFirstFailure;
+    if (observeRecovery)
+    {
+        auto onLinkFailure = [&](uint64_t, uint16_t cell, uint16_t) {
+            if (++linkFailures == 1)
+            {
+                rxBeforeFirstFailure = lastRx;
+            }
+            std::cout << "rrc_link_failure time_ns=" << Simulator::Now().GetNanoSeconds()
+                      << " cell_id=" << cell << '\n';
+        };
+        NS_ABORT_MSG_UNLESS(ueDevice->GetRrc()->TraceConnectWithoutContext(
+                                "RadioLinkFailure",
+                                Callback<void, uint64_t, uint16_t, uint16_t>(onLinkFailure)),
+                            "Could not attach the radio link failure trace");
+    }
     if (useA3)
     {
         nr->AddX2Interface(gnbs);
@@ -352,6 +389,19 @@ main(int argc, char* argv[])
     if (useA3)
     {
         auto onReceive = [&](Ptr<const Packet>, const Address&, const Address&) {
+            if (observeRecovery)
+            {
+                const Time now = Simulator::Now();
+                if (lastRx.IsStrictlyPositive() && now - lastRx > maxRxGap)
+                {
+                    maxRxGap = now - lastRx;
+                }
+                lastRx = now;
+                if (linkFailures > 0 && !rxAfterFirstFailure.IsStrictlyPositive())
+                {
+                    rxAfterFirstFailure = now;
+                }
+            }
             if (completions > 0 && ueDevice->GetRrc()->GetCellId() == targetCell)
             {
                 ++rxAfterHandover;
@@ -366,7 +416,7 @@ main(int argc, char* argv[])
     UdpClientHelper sender(ueIps.GetAddress(0), port);
     sender.SetAttribute("PacketSize", UintegerValue(packetSize));
     sender.SetAttribute("Interval", TimeValue(MilliSeconds(10)));
-    sender.SetAttribute("MaxPackets", UintegerValue(useA3 ? 800 : 200));
+    sender.SetAttribute("MaxPackets", UintegerValue((duration - 1) * 100));
     auto senderApps = sender.Install(remoteHost);
     senderApps.Start(Seconds(0.5));
     senderApps.Stop(Seconds(duration - 0.5));
@@ -381,7 +431,7 @@ main(int argc, char* argv[])
               << " ue_start_x_m=20 ue_end_x_m=" << finalX << " source_cell_id=" << expectedCell
               << " tx_packets=" << sent << " rx_packets=" << received << '\n';
     const uint16_t finalCell = ueDevice->GetRrc()->GetCellId();
-    bool passed = connectedCell == expectedCell && connectedCell != 0 && sent > 0 &&
+    bool passed = initialCell == expectedCell && initialCell != 0 && sent > 0 &&
                   received > 0 && received <= sent &&
                   std::abs(finalX - (20 + duration * speedMps)) < 1e-6;
     if (useA3)
@@ -393,13 +443,21 @@ main(int argc, char* argv[])
         passed = passed && targetReports > 0;
         if (withholdTarget)
         {
-            passed = passed && starts == 0 && completions == 0 && finalCell == expectedCell;
+            passed = passed && starts == 0 && completions == 0 &&
+                     (observeRecovery || finalCell == expectedCell);
         }
         else
         {
             passed = passed && starts == 1 && completions == 1 && completedCell == targetCell &&
                      finalCell == targetCell && rxAfterHandover > 0;
         }
+    }
+    if (observeRecovery)
+    {
+        std::cout << "recovery_summary connections=" << connections
+                  << " link_failures=" << linkFailures << " max_rx_gap_ns=" << maxRxGap.GetNanoSeconds()
+                  << " rx_before_first_failure_ns=" << rxBeforeFirstFailure.GetNanoSeconds()
+                  << " rx_after_first_failure_ns=" << rxAfterFirstFailure.GetNanoSeconds() << '\n';
     }
     if (secure)
     {
