@@ -33,6 +33,10 @@ Use fresh output directories. The dataset has 36 runs and 164 matched observatio
 
 Continue in Windows PowerShell using the independent pinned environments for the [offline ML evaluation](ml-evaluation.md), [PQC benchmark](pqc.md) and [dashboard](dashboard.md). Plotting instructions are in the [evaluation guide](evaluation.md).
 
+## Clean-source verification
+
+A `git archive` snapshot of `0c84d3a` was extracted and built in a fresh CMake directory against the pinned upstream simulator build. All eight CTest suites passed. The three dataset CSVs matched byte for byte, and all 60 campaign rows matched on the simulated and policy fields. The offline ML evaluations, a short PQC correctness benchmark, and the dashboard AppTest also ran from the snapshot using the existing pinned Python environments.
+
 ## Defense format
 
 Open [defense.html](../reports/defense.html) in a browser and use the navigation buttons or arrow keys. The deck reads its evidence figure from the adjacent `evidence` directory. Keep the directory layout when copying it to another machine. Browser printing outputs all nine slides. The main report includes the architecture and experiment diagrams, and the accompanying Q&A covers measurement and security limitations.
