@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <string>
 
 using namespace ns3;
 
@@ -15,16 +16,26 @@ main(int argc, char* argv[])
     double speedMps = 10.0;
     uint32_t seed = 1;
     uint64_t run = 1;
+    std::string handoverMode = "off";
     CommandLine command(__FILE__);
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
     command.AddValue("run", "Positive simulation RNG run number", run);
+    command.AddValue("handover", "Handover mode: off, a3, or a3-reject", handoverMode);
     command.Parse(argc, argv);
     if (!std::isfinite(speedMps) || speedMps < 0 || speedMps > 30 || seed == 0 || run == 0)
     {
         std::cerr << "Expected speedMps in [0, 30] and positive seed and run values.\n";
         return 2;
     }
+    if (handoverMode != "off" && handoverMode != "a3" && handoverMode != "a3-reject")
+    {
+        std::cerr << "Expected handover=off, a3, or a3-reject.\n";
+        return 2;
+    }
+    const bool useA3 = handoverMode != "off";
+    const bool rejectTarget = handoverMode == "a3-reject";
+    const double duration = useA3 ? 9 : 3;
     RngSeedManager::SetSeed(seed);
     RngSeedManager::SetRun(run);
 
@@ -54,7 +65,20 @@ main(int argc, char* argv[])
                               TypeIdValue(DirectPathBeamforming::GetTypeId()));
     nr->SetEpcHelper(epc);
     nr->SetBeamformingHelper(beamforming);
-    nr->SetHandoverAlgorithmType("ns3::NrNoOpHandoverAlgorithm");
+    if (useA3)
+    {
+        nr->SetHandoverAlgorithmType("ns3::NrA3RsrpHandoverAlgorithm");
+        nr->SetHandoverAlgorithmAttribute("Hysteresis", DoubleValue(1.5));
+        nr->SetHandoverAlgorithmAttribute("TimeToTrigger", TimeValue(MilliSeconds(128)));
+        if (rejectTarget)
+        {
+            nr->SetHandoverAlgorithmAttribute("MinTargetRsrpDbm", DoubleValue(-44));
+        }
+    }
+    else
+    {
+        nr->SetHandoverAlgorithmType("ns3::NrNoOpHandoverAlgorithm");
+    }
     nr->SetGnbPhyAttribute("TxPower", DoubleValue(30));
     nr->SetGnbPhyAttribute("Numerology", UintegerValue(1));
     nr->SetGnbPhyAttribute("Pattern", StringValue("DL|DL|DL|DL|S|UL|UL|UL|UL|UL|"));
@@ -76,6 +100,7 @@ main(int argc, char* argv[])
     auto ueIps = epc->AssignUeIpv4Address(ueDevices);
     auto ueDevice = DynamicCast<NrUeNetDevice>(ueDevices.Get(0));
     auto sourceGnb = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(0));
+    const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
     uint16_t connectedCell = 0;
     auto onConnection = [&connectedCell](uint64_t imsi, uint16_t cell, uint16_t rnti) {
         connectedCell = cell;
@@ -87,6 +112,55 @@ main(int argc, char* argv[])
         "ConnectionEstablished",
         Callback<void, uint64_t, uint16_t, uint16_t>(onConnection));
     NS_ABORT_MSG_UNLESS(traceConnected, "Could not attach the RRC connection trace");
+    uint32_t starts = 0;
+    uint32_t completions = 0;
+    uint32_t rxAfterHandover = 0;
+    uint32_t targetReports = 0;
+    uint16_t completedCell = 0;
+    Time handoverStart;
+    if (useA3)
+    {
+        nr->AddX2Interface(gnbs);
+        auto onStart = [&](uint64_t imsi, uint16_t source, uint16_t, uint16_t target) {
+            ++starts;
+            handoverStart = Simulator::Now();
+            std::cout << "handover_start time_s=" << handoverStart.GetSeconds()
+                      << " imsi=" << imsi << " source_cell_id=" << source
+                      << " target_cell_id=" << target << '\n';
+        };
+        auto onComplete = [&](uint64_t imsi, uint16_t cell, uint16_t) {
+            ++completions;
+            completedCell = cell;
+            std::cout << "handover_complete time_s=" << Simulator::Now().GetSeconds()
+                      << " imsi=" << imsi << " cell_id=" << cell
+                      << " rrc_latency_ms="
+                      << (Simulator::Now() - handoverStart).GetSeconds() * 1000 << '\n';
+        };
+        auto onMeasurement = [&](uint64_t, uint16_t, uint16_t, NrRrcSap::MeasurementReport report) {
+            for (const auto& neighbour : report.measResults.measResultListEutra)
+            {
+                if (neighbour.physCellId == targetCell && neighbour.haveRsrpResult)
+                {
+                    ++targetReports;
+                    break;
+                }
+            }
+        };
+        NS_ABORT_MSG_UNLESS(
+            sourceGnb->GetRrc()->TraceConnectWithoutContext(
+                "RecvMeasurementReport",
+                Callback<void, uint64_t, uint16_t, uint16_t, NrRrcSap::MeasurementReport>(
+                    onMeasurement)),
+            "Could not attach the source measurement trace");
+        NS_ABORT_MSG_UNLESS(ueDevice->GetRrc()->TraceConnectWithoutContext(
+                                "HandoverStart",
+                                Callback<void, uint64_t, uint16_t, uint16_t, uint16_t>(onStart)),
+                            "Could not attach the handover start trace");
+        NS_ABORT_MSG_UNLESS(ueDevice->GetRrc()->TraceConnectWithoutContext(
+                                "HandoverEndOk",
+                                Callback<void, uint64_t, uint16_t, uint16_t>(onComplete)),
+                            "Could not attach the handover completion trace");
+    }
     nr->AttachToGnb(ueDevice, sourceGnb);
 
     constexpr uint16_t port = 5000;
@@ -94,14 +168,28 @@ main(int argc, char* argv[])
     UdpServerHelper receiver(port);
     auto receiverApps = receiver.Install(ues.Get(0));
     receiverApps.Start(Seconds(0));
+    if (useA3)
+    {
+        auto onReceive = [&](Ptr<const Packet>, const Address&, const Address&) {
+            if (completions > 0 && ueDevice->GetRrc()->GetCellId() == targetCell)
+            {
+                ++rxAfterHandover;
+            }
+        };
+        NS_ABORT_MSG_UNLESS(receiverApps.Get(0)->TraceConnectWithoutContext(
+                                "RxWithAddresses",
+                                Callback<void, Ptr<const Packet>, const Address&, const Address&>(
+                                    onReceive)),
+                            "Could not attach the UDP receive trace");
+    }
     UdpClientHelper sender(ueIps.GetAddress(0), port);
     sender.SetAttribute("PacketSize", UintegerValue(packetSize));
     sender.SetAttribute("Interval", TimeValue(MilliSeconds(10)));
-    sender.SetAttribute("MaxPackets", UintegerValue(200));
+    sender.SetAttribute("MaxPackets", UintegerValue(useA3 ? 800 : 200));
     auto senderApps = sender.Install(remoteHost);
     senderApps.Start(Seconds(0.5));
-    senderApps.Stop(Seconds(2.5));
-    Simulator::Stop(Seconds(3));
+    senderApps.Stop(Seconds(duration - 0.5));
+    Simulator::Stop(Seconds(duration));
     Simulator::Run();
 
     const auto sent = DynamicCast<UdpClient>(senderApps.Get(0))->GetTotalTx() / packetSize;
@@ -111,9 +199,27 @@ main(int argc, char* argv[])
     std::cout << "baseline seed=" << seed << " run=" << run << " speed_mps=" << speedMps
               << " ue_start_x_m=20 ue_end_x_m=" << finalX << " source_cell_id=" << expectedCell
               << " tx_packets=" << sent << " rx_packets=" << received << '\n';
-    const bool passed = connectedCell == expectedCell && connectedCell != 0 && sent > 0 &&
-                        received > 0 && received <= sent &&
-                        std::abs(finalX - (20 + 3 * speedMps)) < 1e-6;
+    const uint16_t finalCell = ueDevice->GetRrc()->GetCellId();
+    bool passed = connectedCell == expectedCell && connectedCell != 0 && sent > 0 &&
+                  received > 0 && received <= sent &&
+                  std::abs(finalX - (20 + duration * speedMps)) < 1e-6;
+    if (useA3)
+    {
+        std::cout << "handover_summary mode=" << handoverMode
+                  << " target_reports=" << targetReports << " starts=" << starts
+                  << " completions=" << completions << " final_cell_id=" << finalCell
+                  << " rx_after_handover=" << rxAfterHandover << '\n';
+        passed = passed && targetReports > 0;
+        if (rejectTarget)
+        {
+            passed = passed && starts == 0 && completions == 0 && finalCell == expectedCell;
+        }
+        else
+        {
+            passed = passed && starts == 1 && completions == 1 && completedCell == targetCell &&
+                     finalCell == targetCell && rxAfterHandover > 0;
+        }
+    }
     Simulator::Destroy();
     if (!passed)
     {

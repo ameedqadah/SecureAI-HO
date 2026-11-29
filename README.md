@@ -5,5 +5,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 0 feasibility and roadmap](documentation/phase-0.md)
 - [Phase 1 environment and acceptance checks](documentation/environment.md)
 - [Phase 2 NR baseline and run instructions](documentation/baseline.md)
+- [Phase 3 measurement-driven handover](documentation/handover.md)
 
-Phase 2 passed on Ubuntu 24.04 via WSL 2. The project baseline establishes an NR connection, moves the UE at the configured speed, and delivers UDP traffic. Phase 3 adds measurement-driven handover and records its outcome.
+Phase 3 passed on Ubuntu 24.04 via WSL 2. The baseline completes measurement-driven A3 handover and receives UDP on the target cell. A matched run with a strict target admission threshold demonstrates the simulator's pre-trigger gate.
