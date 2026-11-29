@@ -9,5 +9,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 4 experimental handover authentication](documentation/security.md)
 - [Phase 5 defensive fixtures](documentation/defense-fixtures.md)
 - [Phase 6 simulation telemetry and dataset generation](documentation/dataset.md)
+- [Phase 7 ML negative-control evaluation](documentation/ml-evaluation.md)
 
-Phase 6 passed on Ubuntu 24.04 via WSL 2. The dataset generator joins measured radio reports to gate decisions and keeps matched RNG runs together in the same split.
+The Phase 7 evaluation pipeline ran on Windows Python 3.11. The radio-only negative control produced ROC AUC 0.5 for both trained classifiers. Unknown-behavior evaluation remains pending independently labeled telemetry.
