@@ -8,5 +8,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 3 measurement-driven handover](documentation/handover.md)
 - [Phase 4 experimental handover authentication](documentation/security.md)
 - [Phase 5 defensive fixtures](documentation/defense-fixtures.md)
+- [Phase 6 simulation telemetry and dataset generation](documentation/dataset.md)
 
-Phase 5 passed on Ubuntu 24.04 via WSL 2. The defensive fixtures record verification decisions for invalid and valid contexts, including authenticated bursts that require behavioral analysis.
+Phase 6 passed on Ubuntu 24.04 via WSL 2. The dataset generator joins measured radio reports to gate decisions and keeps matched RNG runs together in the same split.

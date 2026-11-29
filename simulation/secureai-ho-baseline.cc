@@ -171,7 +171,8 @@ main(int argc, char* argv[])
             {
                 ++securityDenials;
             }
-            std::cout << "security_decision time_ms=" << now << " target_cell_id=" << target
+            std::cout << "security_decision time_ns=" << Simulator::Now().GetNanoSeconds()
+                      << " time_ms=" << now << " target_cell_id=" << target
                       << " reason=" << reason << '\n';
             return accepted;
         };
@@ -212,12 +213,24 @@ main(int argc, char* argv[])
                       << " rrc_latency_ms="
                       << (Simulator::Now() - handoverStart).GetSeconds() * 1000 << '\n';
         };
-        auto onMeasurement = [&](uint64_t, uint16_t, uint16_t, NrRrcSap::MeasurementReport report) {
+        auto onMeasurement = [&](uint64_t, uint16_t cell, uint16_t,
+                                 NrRrcSap::MeasurementReport report) {
             for (const auto& neighbour : report.measResults.measResultListEutra)
             {
                 if (neighbour.physCellId == targetCell && neighbour.haveRsrpResult)
                 {
                     ++targetReports;
+                    std::cout << "target_measurement time_ns=" << Simulator::Now().GetNanoSeconds()
+                              << " source_cell_id=" << cell << " target_cell_id=" << targetCell
+                              << " source_rsrp_range="
+                              << static_cast<unsigned>(report.measResults.measResultPCell.rsrpResult)
+                              << " target_rsrp_range=" << static_cast<unsigned>(neighbour.rsrpResult);
+                    if (neighbour.haveRsrqResult)
+                    {
+                        std::cout << " target_rsrq_range="
+                                  << static_cast<unsigned>(neighbour.rsrqResult);
+                    }
+                    std::cout << '\n';
                     break;
                 }
             }
