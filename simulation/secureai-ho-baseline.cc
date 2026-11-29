@@ -8,6 +8,16 @@
 #include <iostream>
 #include <string>
 
+#ifdef SECUREAI_SECURITY
+#include "gated-a3.h"
+#include "handover-security.h"
+
+#include <openssl/crypto.h>
+
+#include <memory>
+#include <stdexcept>
+#endif
+
 using namespace ns3;
 
 int
@@ -21,20 +31,25 @@ main(int argc, char* argv[])
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
     command.AddValue("run", "Positive simulation RNG run number", run);
-    command.AddValue("handover", "Handover mode: off, a3, or a3-reject", handoverMode);
+    command.AddValue("handover", "Handover mode (see project documentation)", handoverMode);
     command.Parse(argc, argv);
     if (!std::isfinite(speedMps) || speedMps < 0 || speedMps > 30 || seed == 0 || run == 0)
     {
         std::cerr << "Expected speedMps in [0, 30] and positive seed and run values.\n";
         return 2;
     }
-    if (handoverMode != "off" && handoverMode != "a3" && handoverMode != "a3-reject")
+    bool secure = false;
+#ifdef SECUREAI_SECURITY
+    secure = handoverMode == "secure" || handoverMode == "secure-unprovisioned" ||
+             handoverMode == "secure-invalid-key";
+#endif
+    if (handoverMode != "off" && handoverMode != "a3" && handoverMode != "a3-reject" && !secure)
     {
-        std::cerr << "Expected handover=off, a3, or a3-reject.\n";
+        std::cerr << "Unsupported handover mode for this build.\n";
         return 2;
     }
     const bool useA3 = handoverMode != "off";
-    const bool rejectTarget = handoverMode == "a3-reject";
+    const bool rejectTarget = handoverMode == "a3-reject" || (secure && handoverMode != "secure");
     const double duration = useA3 ? 9 : 3;
     RngSeedManager::SetSeed(seed);
     RngSeedManager::SetRun(run);
@@ -67,10 +82,10 @@ main(int argc, char* argv[])
     nr->SetBeamformingHelper(beamforming);
     if (useA3)
     {
-        nr->SetHandoverAlgorithmType("ns3::NrA3RsrpHandoverAlgorithm");
+        nr->SetHandoverAlgorithmType(secure ? "secureai::GatedA3" : "ns3::NrA3RsrpHandoverAlgorithm");
         nr->SetHandoverAlgorithmAttribute("Hysteresis", DoubleValue(1.5));
         nr->SetHandoverAlgorithmAttribute("TimeToTrigger", TimeValue(MilliSeconds(128)));
-        if (rejectTarget)
+        if (handoverMode == "a3-reject")
         {
             nr->SetHandoverAlgorithmAttribute("MinTargetRsrpDbm", DoubleValue(-44));
         }
@@ -101,6 +116,67 @@ main(int argc, char* argv[])
     auto ueDevice = DynamicCast<NrUeNetDevice>(ueDevices.Get(0));
     auto sourceGnb = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(0));
     const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
+    uint32_t securityAllows = 0;
+    uint32_t securityDenials = 0;
+#ifdef SECUREAI_SECURITY
+    std::unique_ptr<secureai::Endpoint> ueSecurity;
+    std::unique_ptr<secureai::Endpoint> targetSecurity;
+    if (secure)
+    {
+        const secureai::LinkIdentity link{ueDevice->GetImsi(), sourceGnb->GetCellId(), targetCell};
+        if (handoverMode != "secure-unprovisioned")
+        {
+            auto root = secureai::GenerateSecret();
+            ueSecurity = std::make_unique<secureai::Endpoint>(root, link, secureai::Role::Ue);
+            if (handoverMode == "secure-invalid-key")
+            {
+                OPENSSL_cleanse(root.data(), root.size());
+                root = secureai::GenerateSecret();
+            }
+            targetSecurity = std::make_unique<secureai::Endpoint>(root, link, secureai::Role::Target);
+            OPENSSL_cleanse(root.data(), root.size());
+        }
+        PointerValue algorithm;
+        sourceGnb->GetAttribute("NrHandoverAlgorithm", algorithm);
+        auto gate = algorithm.Get<secureai::GatedA3>();
+        NS_ABORT_MSG_UNLESS(gate, "Could not configure the security gate");
+        gate->authorize = [&](uint16_t rnti, uint16_t target) {
+            const auto now = Simulator::Now().GetMilliSeconds();
+            const char* reason = "unprovisioned";
+            bool accepted = false;
+            if (targetSecurity && target == targetCell && ueDevice->GetRrc()->GetRnti() == rnti)
+            {
+                reason = "verification_failed";
+                try
+                {
+                    const auto request = ueSecurity->Seal(now, rnti);
+                    if (targetSecurity->Verify(request, now, rnti) == secureai::Verdict::Accepted)
+                    {
+                        const auto response = targetSecurity->Seal(now, request.sequence);
+                        accepted = ueSecurity->Verify(response, now, request.sequence) ==
+                                   secureai::Verdict::Accepted;
+                    }
+                }
+                catch (const std::runtime_error&)
+                {
+                    reason = "crypto_error";
+                }
+            }
+            if (accepted)
+            {
+                reason = "mutually_verified";
+                ++securityAllows;
+            }
+            else
+            {
+                ++securityDenials;
+            }
+            std::cout << "security_decision time_ms=" << now << " target_cell_id=" << target
+                      << " reason=" << reason << '\n';
+            return accepted;
+        };
+    }
+#endif
     uint16_t connectedCell = 0;
     auto onConnection = [&connectedCell](uint64_t imsi, uint16_t cell, uint16_t rnti) {
         connectedCell = cell;
@@ -219,6 +295,11 @@ main(int argc, char* argv[])
             passed = passed && starts == 1 && completions == 1 && completedCell == targetCell &&
                      finalCell == targetCell && rxAfterHandover > 0;
         }
+    }
+    if (secure)
+    {
+        passed = passed && (rejectTarget ? securityDenials > 0 && securityAllows == 0
+                                         : securityAllows == 1 && securityDenials == 0);
     }
     Simulator::Destroy();
     if (!passed)

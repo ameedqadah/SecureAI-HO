@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.25)
+project(SecureAIHO LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
+
+add_library(handover-security handover-security.cc)
+target_include_directories(handover-security PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(handover-security PUBLIC OpenSSL::Crypto)
+
+enable_testing()
+add_executable(handover-security-test ../tests/handover-security-test.cc)
+target_link_libraries(handover-security-test PRIVATE handover-security)
+add_test(NAME handover-security COMMAND handover-security-test)
+
+set(NS3_BUILD "" CACHE PATH "Build directory of the pinned ns-3.49 default-profile build")
+if(NS3_BUILD)
+    add_executable(secureai-ho-secure ../simulation/secureai-ho-baseline.cc gated-a3.cc)
+    target_compile_definitions(secureai-ho-secure PRIVATE SECUREAI_SECURITY)
+    target_include_directories(secureai-ho-secure SYSTEM PRIVATE "${NS3_BUILD}/include")
+    target_link_libraries(secureai-ho-secure PRIVATE handover-security)
+    foreach(module nr applications internet mobility network core)
+        find_library(NS3_${module} NAMES "ns3.49-${module}-default"
+                     PATHS "${NS3_BUILD}/lib" NO_DEFAULT_PATH REQUIRED)
+        target_link_libraries(secureai-ho-secure PRIVATE "${NS3_${module}}")
+    endforeach()
+    add_test(NAME secure-handover COMMAND secureai-ho-secure --handover=secure)
+    add_test(NAME deny-unprovisioned COMMAND secureai-ho-secure --handover=secure-unprovisioned)
+    add_test(NAME deny-invalid-key COMMAND secureai-ho-secure --handover=secure-invalid-key)
+endif()
