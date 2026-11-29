@@ -11,5 +11,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 6 simulation telemetry and dataset generation](documentation/dataset.md)
 - [Phase 7 ML negative-control evaluation](documentation/ml-evaluation.md)
 - [Phase 8 handover decision policy](documentation/decision-engine.md)
+- [Phase 9 post-quantum microbenchmark](documentation/pqc.md)
 
-Phase 8 verified the A3 decision policy in ns-3. Failed cryptographic verification always rejects. High-risk synthetic inputs demonstrate the review path, and Phase 7 models remain offline.
+Phase 9 verified a standalone post-quantum microbenchmark. The ns-3 baseline still uses the Phase 8 experimental decision policy.
