@@ -60,9 +60,14 @@ def collect(binary, directory, run_id, run, speed, mode):
     label, expected_reason = SCENARIOS[mode]
     for index, measurement in enumerate(measurements, start=1):
         key = event_key(measurement)
-        reason = by_key[key]["reason"]
+        decision = by_key[key]
+        reason = decision["reason"]
         if reason != expected_reason:
             raise ValueError(f"{run_id}: unexpected verification result {reason}")
+        expected_action = "allow" if reason == "mutually_verified" else "reject"
+        action = decision.get("policy_action", expected_action)
+        if action != expected_action:
+            raise ValueError(f"{run_id}: unexpected policy action {action}")
         event_id = f"{run_id}-report{index}"
         source_rsrp = int(measurement["source_rsrp_range"])
         target_rsrp = int(measurement["target_rsrp_range"])
@@ -84,7 +89,7 @@ def collect(binary, directory, run_id, run, speed, mode):
             "event_id": event_id,
             "ground_truth": label,
             "verification_reason": reason,
-            "allowed": int(reason == "mutually_verified"),
+            "allowed": int(action == "allow"),
         })
 
     summary = {

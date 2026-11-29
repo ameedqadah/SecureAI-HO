@@ -10,5 +10,6 @@ SecureAI-HO is a university research project on security-aware handover in simul
 - [Phase 5 defensive fixtures](documentation/defense-fixtures.md)
 - [Phase 6 simulation telemetry and dataset generation](documentation/dataset.md)
 - [Phase 7 ML negative-control evaluation](documentation/ml-evaluation.md)
+- [Phase 8 handover decision policy](documentation/decision-engine.md)
 
-Phase 7 evaluated both a radio-only negative control and a synthetic held-out behavior pilot on Windows Python 3.11. Validation of behavioral scores on ns-3 or field telemetry remains open.
+Phase 8 verified the A3 decision policy in ns-3. Failed cryptographic verification always rejects. High-risk synthetic inputs demonstrate the review path, and Phase 7 models remain offline.

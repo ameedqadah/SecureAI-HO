@@ -11,6 +11,7 @@
 #ifdef SECUREAI_SECURITY
 #include "gated-a3.h"
 #include "handover-security.h"
+#include "handover-policy.h"
 
 #include <openssl/crypto.h>
 
@@ -27,11 +28,15 @@ main(int argc, char* argv[])
     uint32_t seed = 1;
     uint64_t run = 1;
     std::string handoverMode = "off";
+    std::string riskFixture = "none";
     CommandLine command(__FILE__);
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
     command.AddValue("run", "Positive simulation RNG run number", run);
     command.AddValue("handover", "Handover mode (see project documentation)", handoverMode);
+#ifdef SECUREAI_SECURITY
+    command.AddValue("riskFixture", "Synthetic policy input: none, low, or high", riskFixture);
+#endif
     command.Parse(argc, argv);
     if (!std::isfinite(speedMps) || speedMps < 0 || speedMps > 30 || seed == 0 || run == 0)
     {
@@ -48,8 +53,15 @@ main(int argc, char* argv[])
         std::cerr << "Unsupported handover mode for this build.\n";
         return 2;
     }
+    if (riskFixture != "none" && (!secure || (riskFixture != "low" && riskFixture != "high")))
+    {
+        std::cerr << "Risk fixtures require a secure mode and a value of low or high.\n";
+        return 2;
+    }
     const bool useA3 = handoverMode != "off";
-    const bool rejectTarget = handoverMode == "a3-reject" || (secure && handoverMode != "secure");
+    const bool expectReview = handoverMode == "secure" && riskFixture == "high";
+    const bool withholdTarget =
+        handoverMode == "a3-reject" || (secure && (handoverMode != "secure" || expectReview));
     const double duration = useA3 ? 9 : 3;
     RngSeedManager::SetSeed(seed);
     RngSeedManager::SetRun(run);
@@ -118,7 +130,17 @@ main(int argc, char* argv[])
     const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
     uint32_t securityAllows = 0;
     uint32_t securityDenials = 0;
+    uint32_t securityReviews = 0;
 #ifdef SECUREAI_SECURITY
+    std::optional<double> riskScore;
+    if (riskFixture == "low")
+    {
+        riskScore = 0.1;
+    }
+    if (riskFixture == "high")
+    {
+        riskScore = 0.9;
+    }
     std::unique_ptr<secureai::Endpoint> ueSecurity;
     std::unique_ptr<secureai::Endpoint> targetSecurity;
     if (secure)
@@ -143,7 +165,7 @@ main(int argc, char* argv[])
         gate->authorize = [&](uint16_t rnti, uint16_t target) {
             const auto now = Simulator::Now().GetMilliSeconds();
             const char* reason = "unprovisioned";
-            bool accepted = false;
+            bool verified = false;
             if (targetSecurity && target == targetCell && ueDevice->GetRrc()->GetRnti() == rnti)
             {
                 reason = "verification_failed";
@@ -153,7 +175,7 @@ main(int argc, char* argv[])
                     if (targetSecurity->Verify(request, now, rnti) == secureai::Verdict::Accepted)
                     {
                         const auto response = targetSecurity->Seal(now, request.sequence);
-                        accepted = ueSecurity->Verify(response, now, request.sequence) ==
+                        verified = ueSecurity->Verify(response, now, request.sequence) ==
                                    secureai::Verdict::Accepted;
                     }
                 }
@@ -162,10 +184,21 @@ main(int argc, char* argv[])
                     reason = "crypto_error";
                 }
             }
-            if (accepted)
+            if (verified)
             {
                 reason = "mutually_verified";
+            }
+            const auto action = secureai::DecideHandover(verified, riskScore);
+            const char* policyAction = "reject";
+            if (action == secureai::HandoverAction::Allow)
+            {
+                policyAction = "allow";
                 ++securityAllows;
+            }
+            else if (action == secureai::HandoverAction::Review)
+            {
+                policyAction = "review";
+                ++securityReviews;
             }
             else
             {
@@ -173,8 +206,9 @@ main(int argc, char* argv[])
             }
             std::cout << "security_decision time_ns=" << Simulator::Now().GetNanoSeconds()
                       << " time_ms=" << now << " target_cell_id=" << target
-                      << " reason=" << reason << '\n';
-            return accepted;
+                      << " reason=" << reason << " policy_action=" << policyAction
+                      << " risk_fixture=" << riskFixture << '\n';
+            return action == secureai::HandoverAction::Allow;
         };
     }
 #endif
@@ -299,7 +333,7 @@ main(int argc, char* argv[])
                   << " completions=" << completions << " final_cell_id=" << finalCell
                   << " rx_after_handover=" << rxAfterHandover << '\n';
         passed = passed && targetReports > 0;
-        if (rejectTarget)
+        if (withholdTarget)
         {
             passed = passed && starts == 0 && completions == 0 && finalCell == expectedCell;
         }
@@ -311,8 +345,22 @@ main(int argc, char* argv[])
     }
     if (secure)
     {
-        passed = passed && (rejectTarget ? securityDenials > 0 && securityAllows == 0
-                                         : securityAllows == 1 && securityDenials == 0);
+        std::cout << "policy_summary allowed=" << securityAllows << " rejected=" << securityDenials
+                  << " review=" << securityReviews << '\n';
+        const auto decisions = securityAllows + securityDenials + securityReviews;
+        passed = passed && decisions == targetReports;
+        if (expectReview)
+        {
+            passed = passed && securityReviews > 0 && securityReviews == decisions;
+        }
+        else if (withholdTarget)
+        {
+            passed = passed && securityDenials > 0 && securityDenials == decisions;
+        }
+        else
+        {
+            passed = passed && securityAllows == 1 && securityAllows == decisions;
+        }
     }
     Simulator::Destroy();
     if (!passed)
