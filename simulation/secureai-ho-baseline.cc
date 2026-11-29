@@ -30,11 +30,16 @@ main(int argc, char* argv[])
     uint64_t run = 1;
     std::string handoverMode = "off";
     std::string riskFixture = "none";
+    std::string mobilityProfile = "steady";
+    bool recordPhy = false;
     CommandLine command(__FILE__);
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
     command.AddValue("run", "Positive simulation RNG run number", run);
     command.AddValue("handover", "Handover mode (see project documentation)", handoverMode);
+    command.AddValue("mobilityProfile", "Experimental movement: steady, drift, weave, or stop-go",
+                     mobilityProfile);
+    command.AddValue("recordPhy", "Record UE PHY measurements for the first two seconds", recordPhy);
 #ifdef SECUREAI_SECURITY
     command.AddValue("riskFixture", "Synthetic policy input: none, low, or high", riskFixture);
 #endif
@@ -57,6 +62,12 @@ main(int argc, char* argv[])
     if (riskFixture != "none" && (!secure || (riskFixture != "low" && riskFixture != "high")))
     {
         std::cerr << "Risk fixtures require a secure mode and a value of low or high.\n";
+        return 2;
+    }
+    if (mobilityProfile != "steady" && mobilityProfile != "drift" &&
+        mobilityProfile != "weave" && mobilityProfile != "stop-go")
+    {
+        std::cerr << "Unsupported mobility profile.\n";
         return 2;
     }
     const bool useA3 = handoverMode != "off";
@@ -85,6 +96,29 @@ main(int argc, char* argv[])
     mobility.Install(ues);
     auto ueMobility = ues.Get(0)->GetObject<ConstantVelocityMobilityModel>();
     ueMobility->SetVelocity(Vector(speedMps, 0, 0));
+    auto setVelocityAt = [&](double time, double longitudinal, double lateral) {
+        Simulator::Schedule(Seconds(time), &ConstantVelocityMobilityModel::SetVelocity,
+                            ueMobility, Vector(longitudinal, lateral, 0));
+    };
+    if (mobilityProfile == "drift")
+    {
+        setVelocityAt(0.45, speedMps, 2);
+        setVelocityAt(1.65, speedMps, 0);
+    }
+    else if (mobilityProfile == "weave")
+    {
+        setVelocityAt(0.45, speedMps, 12);
+        setVelocityAt(0.75, speedMps, -12);
+        setVelocityAt(1.05, speedMps, 12);
+        setVelocityAt(1.35, speedMps, -12);
+        setVelocityAt(1.65, speedMps, 0);
+    }
+    else if (mobilityProfile == "stop-go")
+    {
+        setVelocityAt(0.45, 0, 0);
+        setVelocityAt(1.05, 2 * speedMps, 0);
+        setVelocityAt(1.65, speedMps, 0);
+    }
 
     auto epc = CreateObject<NrPointToPointEpcHelper>();
     auto nr = CreateObject<NrHelper>();
@@ -127,6 +161,25 @@ main(int argc, char* argv[])
     internet.Install(ues);
     auto ueIps = epc->AssignUeIpv4Address(ueDevices);
     auto ueDevice = DynamicCast<NrUeNetDevice>(ueDevices.Get(0));
+    if (recordPhy)
+    {
+        auto onPhy = [ueMobility](uint16_t, uint16_t cell, double rsrp, double rsrq,
+                                  bool serving, uint8_t) {
+            if (Simulator::Now() < Seconds(2.0))
+            {
+                const auto velocity = ueMobility->GetVelocity();
+                std::cout << "ue_phy time_ns=" << Simulator::Now().GetNanoSeconds()
+                          << " cell_id=" << cell << " serving=" << serving << " rsrp_dbm=" << rsrp
+                          << " rsrq_db=" << rsrq << " vx_mps=" << velocity.x
+                          << " vy_mps=" << velocity.y << '\n';
+            }
+        };
+        NS_ABORT_MSG_UNLESS(
+            ueDevice->GetPhy(0)->TraceConnectWithoutContext(
+                "ReportUeMeasurements",
+                Callback<void, uint16_t, uint16_t, double, double, bool, uint8_t>(onPhy)),
+            "Could not attach the UE PHY trace");
+    }
     auto sourceGnb = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(0));
     const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
     uint32_t securityAllows = 0;

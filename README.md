@@ -24,5 +24,6 @@ SecureAI-HO is a university research prototype for security-aware handover in si
 - [Phase 9 post-quantum microbenchmark](documentation/pqc.md)
 - [Phase 10 experiment dashboard](documentation/dashboard.md)
 - [Phase 11 matched simulator evaluation](documentation/evaluation.md)
+- [Follow-up mobility validation on ns-3 measurements](documentation/mobility-validation.md)
 
 The prototype covers the modeled A3/X2 handover path. Validation of ML-assisted handover and end-to-end security exchange over a modeled network remains future work.
