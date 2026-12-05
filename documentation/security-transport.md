@@ -20,7 +20,7 @@ The target checks the request's per-message freshness using the shared simulatio
 
 Each UDP message carried 40 bytes of protected-envelope fields. The point-to-point `MacTx` trace counted 70 bytes per message with headers, for 140 bytes whenever the target sent a confirmation. The 100 ms one-way case was valid because the endpoint's age calculation uses whole milliseconds and allows an age of exactly 100 ms. The exchange deadline uses exact simulation time.
 
-The experiment verifies a transport implementation and quantifies a modeled timing budget. End-to-end A3 integration would need asynchronous state at the candidate gate so the source can defer the RRC request and check that the candidate remains current when the confirmation arrives.
+The standalone experiment measures the transport timing budget. The subsequent [Phase 13 integration](phase13.md) defers the A3 SAP call while the exchange is pending.
 
 ## Reproduce in Ubuntu Bash
 
@@ -34,4 +34,4 @@ ctest --output-on-failure
 ./secureai-ho-transport --oneWayMs=110 --deadlineMs=300
 ```
 
-Expect eleven passing CTest cases, including three transport cases. The example commands log a timely confirmation, a late confirmation and an expired request, respectively. Each prints one `transport` record. An arrival value of `-1` indicates that no message arrived in that direction.
+The standalone experiment contributes three CTest cases. The example commands log a timely confirmation, a late confirmation and an expired request, respectively. Each prints one `transport` record. An arrival value of `-1` indicates that no message arrived in that direction.

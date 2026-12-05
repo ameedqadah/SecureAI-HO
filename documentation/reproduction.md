@@ -14,7 +14,7 @@ cmake --build "$HOME/secureai-ho-toolchain/reproduction-build" -j 4
 ctest --test-dir "$HOME/secureai-ho-toolchain/reproduction-build" --output-on-failure
 ```
 
-Expect eleven passing suites, including secure transfer, credential rejection, high-risk review and the standalone transport cases.
+The Phase 13 build registers 24 cases with `NS3_BUILD` set. These include the original standalone transport, secure transfer, credential rejection and review tests, the networked A3 gate, and transaction lifecycle regressions. The [Phase 13 guide](phase13.md) gives the matched UDP experiment command and evidence.
 
 ## End-to-end results
 
