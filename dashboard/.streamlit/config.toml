@@ -1,19 +1,37 @@
 [theme]
 base = "dark"
-primaryColor = "#59CDE0"
-backgroundColor = "#101827"
-secondaryBackgroundColor = "#192437"
-textColor = "#EEF5FF"
-borderColor = "#33465F"
+primaryColor = "#8B5CF6"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#18181B"
+textColor = "#F4F4F5"
+borderColor = "#27272A"
+greenColor = "#10B981"
+greenTextColor = "#10B981"
+redColor = "#EF4444"
+redTextColor = "#EF4444"
+orangeColor = "#F59E0B"
+orangeTextColor = "#F59E0B"
+grayTextColor = "#A1A1AA"
+violetColor = "#8B5CF6"
+linkColor = "#BCA5FC"
 showWidgetBorder = true
 showSidebarBorder = true
-baseRadius = "6px"
-chartCategoricalColors = ["#66B5FF", "#50D6BA", "#F6AB72", "#AFA5FF"]
-dataframeHeaderBackgroundColor = "#192437"
+baseRadius = "8px"
+headingFontSizes = ["2.25rem", "1.45rem", "1.1rem", "1rem", "0.95rem", "0.9rem"]
+headingFontWeights = [650, 600, 600, 600, 500, 500]
+metricValueFontSize = "1.85rem"
+metricValueFontWeight = 600
+paddingTop = "0.75rem"
+paddingBottom = "2rem"
+chartCategoricalColors = ["#8B5CF6", "#A1A1AA", "#C4B5FD", "#F4F4F5"]
+dataframeHeaderBackgroundColor = "#18181B"
+dataframeHeaderTextColor = "#A1A1AA"
+dataframeBorderColor = "#27272A"
 
 [theme.sidebar]
-backgroundColor = "#0B1320"
-secondaryBackgroundColor = "#192437"
+backgroundColor = "#18181B"
+secondaryBackgroundColor = "#09090B"
+paddingTop = "1.25rem"
 
 [server]
 address = "127.0.0.1"

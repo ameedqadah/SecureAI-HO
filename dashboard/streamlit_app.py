@@ -17,6 +17,16 @@ CASES = {
     "secure-unprovisioned": "Missing credential",
     "secure-invalid-key": "Mismatched credential",
 }
+ACCENT = "#8B5CF6"
+SECONDARY = "#A1A1AA"
+DECISIONS = {
+    "Allow": ("Allowed", "green", ":material/check_circle:"),
+    "Reject": ("Rejected", "red", ":material/block:"),
+}
+
+# Streamlit owns the controls, focus rings and responsive grid. The keyed
+# surfaces below provide card fills and the compact serving/candidate readout.
+st.html(Path(__file__).with_name("monitor.css"))
 
 
 def read_dataset(directory):
@@ -48,10 +58,10 @@ def report_view(filenames, heading, render, key):
          if (ROOT / "results" / "runs" / name).is_file()),
         None,
     )
-    with st.container(border=True):
+    with st.container(border=True, key=f"report_{key}"):
         st.subheader(heading)
         if path is None:
-            st.caption("No report found in results/runs.")
+            st.warning("No saved report found in results/runs.", icon=":material/folder_off:")
             return
         try:
             content = path.read_bytes()
@@ -77,7 +87,7 @@ def render_ml(report):
     )
     with st.expander("Held-out scores and Random Forest explanations"):
         shap_values = pd.Series(report["random_forest_mean_absolute_shap"], name="Mean absolute SHAP")
-        st.bar_chart(shap_values, horizontal=True)
+        st.bar_chart(shap_values, horizontal=True, color=ACCENT, alt="Mean absolute SHAP by radio feature")
         st.dataframe(pd.json_normalize(report["test_events"], sep=" / "), hide_index=True)
 
 
@@ -94,7 +104,13 @@ def render_behavior(report):
             "Held-out windows flagged": f'{held_out["flagged"]} / {held_out["total"]}',
             "Benign windows flagged": f'{sum(x["flagged"] for x in benign)} / {sum(x["total"] for x in benign)}',
         })
-    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    table = pd.DataFrame(rows)
+    for column in ("Held-out windows flagged", "Benign windows flagged"):
+        table[column] = table[column].map(lambda count: [count])
+    st.dataframe(table, hide_index=True, column_config={
+        column: st.column_config.MultiselectColumn(color="orange")
+        for column in ("Held-out windows flagged", "Benign windows flagged")
+    }, alt="Offline anomaly scores and flag counts by model")
 
 
 def render_pqc(report):
@@ -110,61 +126,105 @@ def render_pqc(report):
     ]), hide_index=True)
 
 
-def replay(run, events, dataset_name, run_id):
-    st.subheader("Run replay")
-    if len(events) > 1:
-        count = st.slider(
-            "Reports shown", 1, len(events), len(events), key=f"replay-{dataset_name}-{run_id}"
-        )
-        events = events.head(count)
-    latest = events.iloc[-1]
-    st.caption(
-        f'Latest visible report · {latest["time_s"]:.3f} s · '
-        f'gNB {latest["source_cell_id"]} → gNB {latest["target_cell_id"]} · '
-        f'{latest["decision"]}'
-    )
+def radio_chart(events):
     radio = events.rename(columns={"source_rsrp_range": "Source", "target_rsrp_range": "Target"})
     series = radio.melt(
         id_vars="time_s", value_vars=["Source", "Target"], var_name="Cell", value_name="RSRP range"
     )
-    chart = alt.Chart(series).mark_line(point=True).encode(
-        x=alt.X("time_s:Q", title="Simulation time (s)"),
-        y=alt.Y("RSRP range:Q", scale=alt.Scale(zero=False)),
-        color=alt.Color("Cell:N", scale=alt.Scale(domain=["Source", "Target"], range=["#66B5FF", "#50D6BA"])),
+    colors = alt.Scale(domain=["Source", "Target"], range=[SECONDARY, ACCENT])
+    base = alt.Chart(series).encode(
         tooltip=[alt.Tooltip("time_s:Q", format=".3f", title="Time (s)"), "Cell:N", "RSRP range:Q"],
-    ).properties(height=260)
-    st.altair_chart(chart)
+    )
+    if len(events) == 1:
+        # One timestamp supports a comparison of two measured levels.
+        base = base.encode(
+            y=alt.Y("Cell:N", title=None, sort=["Source", "Target"], axis=alt.Axis(ticks=False)),
+            x=alt.X("RSRP range:Q", title="RSRP range index", scale=alt.Scale(domain=[0, 97])),
+        )
+        bars = base.mark_bar(size=16, cornerRadiusEnd=3).encode(
+            color=alt.Color("Cell:N", scale=colors, legend=None))
+        labels = base.mark_text(align="right", dx=-6, color="#09090B", fontWeight="bold").encode(
+            text="RSRP range:Q")
+        chart = (bars + labels).properties(height=130)
+    else:
+        chart = base.mark_line(strokeWidth=2.5, point=alt.OverlayMarkDef(filled=True, size=60)).encode(
+            x=alt.X("time_s:Q", title="Simulation time (s)", scale=alt.Scale(zero=False)),
+            y=alt.Y("RSRP range:Q", title="RSRP range index", scale=alt.Scale(zero=False)),
+            color=alt.Color("Cell:N", scale=colors, legend=alt.Legend(title=None, orient="top")),
+            strokeDash=alt.StrokeDash("Cell:N", legend=None),
+        ).properties(height=185)
+    st.altair_chart(chart.configure_axis(gridColor="#27272A", labelColor=SECONDARY,
+                                         titleColor=SECONDARY).configure_view(stroke=None),
+                    width="stretch", alt="Recorded source and target RSRP range indices")
+
+
+def replay(run, events, dataset_name, run_id):
+    total = len(events)
+    st.subheader("Measurement replay")
+    if total > 1:
+        count = st.slider("Reports shown", 1, total, total, key=f"replay-{dataset_name}-{run_id}")
+        events = events.head(count)
+    latest = events.iloc[-1]
+    signal, gate = st.columns([1.65, 1], gap="small")
+    with signal.container(border=True, key="radio_panel", height="stretch"):
+        st.subheader("Radio measurements")
+        st.caption(f'{len(events)} of {total} reports · through {latest["time_s"]:.3f} s')
+        radio_chart(events)
+    with gate.container(border=True, key="gate_panel", height="stretch"):
+        st.subheader("Latest gate decision")
+        label, color, icon = DECISIONS[latest["decision"]]
+        st.badge(label, color=color, icon=icon)
+        st.html(f"""
+            <div class="cell-route">
+              <div><small>Serving cell</small><strong>gNB {int(latest["source_cell_id"])}</strong></div>
+              <span aria-hidden="true">→</span>
+              <div><small>Candidate cell</small><strong>gNB {int(latest["target_cell_id"])}</strong></div>
+            </div>""")
+        st.caption(f'Verification · {latest["verification_reason"].replace("_", " ")}')
+        st.caption(f'Full run · {run["completions"]} completed / {run["starts"]} RRC starts')
+    st.subheader("Decision log")
     headings = {
         "time_s": "Time (s)", "target_cell_id": "Target gNB",
         "decision": "Gate decision", "verification_reason": "Verification",
         "ground_truth": "Fixture label",
     }
-    st.dataframe(events[list(headings)].rename(columns=headings), hide_index=True)
-    st.download_button(
-        "Download visible events", events.to_csv(index=False), f"{dataset_name}-{run_id}-events.csv",
-        "text/csv", icon=":material/download:", on_click="ignore",
-    )
-    denied = events.loc[events["allowed"] == 0]
-    if not denied.empty:
+    table = events[list(headings)].rename(columns=headings)
+    table["Gate decision"] = table["Gate decision"].map(lambda d: [DECISIONS[d][0]])
+    st.dataframe(table, hide_index=True, row_height=36, column_config={
+        "Time (s)": st.column_config.NumberColumn(format="%.3f"),
+        "Gate decision": st.column_config.MultiselectColumn(
+            options=["Allowed", "Rejected"], color=["green", "red"]),
+    }, alt="Security decisions for the visible reports")
+    with st.container(horizontal=True):
         st.download_button(
-            "Download denial report", denied.to_csv(index=False),
-            f"{dataset_name}-{run_id}-denials.csv", "text/csv",
-            icon=":material/download:", on_click="ignore",
+            "Download visible events", events.to_csv(index=False), f"{dataset_name}-{run_id}-events.csv",
+            "text/csv", icon=":material/download:", on_click="ignore",
         )
-    st.caption(f'Run summary · {run["completions"]} completed from {run["starts"]} RRC handover starts')
+        denied = events.loc[events["allowed"] == 0]
+        if not denied.empty:
+            st.download_button(
+                "Download denial report", denied.to_csv(index=False),
+                f"{dataset_name}-{run_id}-denials.csv", "text/csv",
+                icon=":material/download:", on_click="ignore",
+            )
 
 
-st.title("SecureAI-HO")
-st.caption("5G NR handover experiment monitor")
 with st.sidebar:
+    st.markdown("## :violet[:material/shield_lock:] SecureAI-HO")
+    st.caption("5G NR handover research")
+    st.divider()
     view = st.radio("View", ["Simulation runs", "Research results"])
 
 if view == "Research results":
+    st.badge("Offline research", icon=":material/science:", color="violet")
+    st.title("Research results")
     report_view(("phase7-negative-control.json",), "Credential classification", render_ml, "ml")
     report_view(("phase7-behavior-pilot-final.json", "phase7-behavior-pilot.json"),
                 "Held-out behavior", render_behavior, "behavior")
     report_view(("phase9-pqc.json",), "Post-quantum benchmark", render_pqc, "pqc")
 else:
+    st.badge("Recorded simulation", icon=":material/history:", color="violet")
+    st.title("Handover monitor")
     generated = ROOT / "datasets" / "generated"
     datasets = {
         folder.name: folder
@@ -175,6 +235,7 @@ else:
         st.info("No complete simulation dataset found. Generate one with datasets/generate.py.")
         st.stop()
 
+    st.sidebar.divider()
     dataset_name = st.sidebar.selectbox("Dataset", list(datasets))
     try:
         runs, events = read_dataset(datasets[dataset_name])
@@ -189,16 +250,20 @@ else:
     run_id = st.sidebar.selectbox("Recorded run", list(runs.index), format_func=run_label)
     run = runs.loc[run_id]
     selected_events = events.loc[events["run_id"] == run_id]
-    st.header(CASES.get(run["scenario"], run["scenario"]))
-    st.caption(f'{run_id} · {run["split"].capitalize()} split · RNG run {run["rng_run"]} · {run["speed_mps"]} m/s')
-    with st.container(horizontal=True):
-        st.metric("Final serving gNB", int(run["final_cell_id"]), border=True)
-        st.metric("UDP received / sent", f'{run["rx_packets"]} / {run["tx_packets"]}', border=True)
-        st.metric("After handover", int(run["rx_after_handover"]), border=True)
-        st.metric("Gate denials", int((selected_events["allowed"] == 0).sum()), border=True)
+    st.caption(f'{run_id} · {CASES.get(run["scenario"], run["scenario"])} · '
+               f'{run["split"].capitalize()} split · RNG run {run["rng_run"]} · {run["speed_mps"]} m/s')
+    denials = int((selected_events["allowed"] == 0).sum())
+    with st.grid(4, min_column_width=145, gap="small"):
+        for key, label, value, icon in (
+            ("cell", "Final serving gNB", int(run["final_cell_id"]), "cell_tower"),
+            ("udp", "UDP received / sent", f'{run["rx_packets"]} / {run["tx_packets"]}', "swap_vert"),
+            ("after", "Packets after handover", int(run["rx_after_handover"]), "route"),
+            ("denied" if denials else "clear", "Gate denials", denials, "shield"),
+        ):
+            with st.container(border=True, key=f"kpi_{key}"):
+                st.metric(label, value, icon=f":material/{icon}:")
 
-    with st.container(border=True):
-        replay(run, selected_events, dataset_name, run_id)
+    replay(run, selected_events, dataset_name, run_id)
     with st.expander("Dataset run summaries"):
         traffic = runs.groupby("scenario")[["rx_packets", "tx_packets"]].sum()
         delivery = (
@@ -206,7 +271,7 @@ else:
             .rename("UDP delivery fraction")
             .rename(index=CASES)
         )
-        st.bar_chart(delivery, horizontal=True)
+        st.bar_chart(delivery, horizontal=True, color=ACCENT, alt="UDP delivery fraction by credential scenario")
         st.dataframe(runs.reset_index(), hide_index=True)
         st.download_button(
             "Download run summaries", runs.to_csv(), f"{dataset_name}-runs.csv", "text/csv",

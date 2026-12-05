@@ -1,0 +1,32 @@
+/* Native controls and chart/table chrome inherit the Streamlit theme. */
+.st-key-kpi_cell, .st-key-kpi_udp, .st-key-kpi_after,
+.st-key-kpi_clear, .st-key-kpi_denied, .st-key-radio_panel, .st-key-gate_panel,
+.st-key-report_ml, .st-key-report_behavior, .st-key-report_pqc {
+    background-color: #18181B;
+    font-variant-numeric: tabular-nums;
+}
+
+.st-key-kpi_denied { border-top: 2px solid #EF4444; }
+.st-key-kpi_clear { border-top: 2px solid #10B981; }
+
+h1, h2, h3 { letter-spacing: -0.025em; }
+
+.cell-route {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 2rem);
+    padding-block: 0.85rem;
+    border-block: 1px solid #27272A;
+}
+.cell-route small {
+    display: block;
+    color: #A1A1AA;
+    font-size: 0.8rem;
+    margin-bottom: 0.2rem;
+}
+.cell-route strong {
+    color: #F4F4F5;
+    font-weight: 600;
+    font-size: 1.2rem;
+}
+.cell-route span { color: #A1A1AA; }
