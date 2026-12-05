@@ -1,4 +1,4 @@
-#include "handover-security.h"
+#include "udp-envelope.h"
 
 #include "ns3/core-module.h"
 #include "ns3/internet-module.h"
@@ -7,72 +7,14 @@
 
 #include <openssl/crypto.h>
 
-#include <algorithm>
 #include <iostream>
-#include <optional>
 #include <string>
 
 using namespace ns3;
 using secureai::Endpoint;
-using secureai::Envelope;
 using secureai::Verdict;
 
-namespace
-{
 
-using WireEnvelope = std::array<uint8_t, 40>;
-
-void
-WriteInteger(WireEnvelope& bytes, size_t offset, uint64_t value)
-{
-    for (size_t i = offset + 8; i > offset; --i)
-    {
-        bytes[i - 1] = static_cast<uint8_t>(value);
-        value >>= 8;
-    }
-}
-
-uint64_t
-ReadInteger(const WireEnvelope& bytes, size_t offset)
-{
-    uint64_t value = 0;
-    for (size_t i = offset; i < offset + 8; ++i)
-    {
-        value = (value << 8) | bytes[i];
-    }
-    return value;
-}
-
-void
-Send(Ptr<Socket> socket, const Envelope& message)
-{
-    WireEnvelope wire{};
-    WriteInteger(wire, 0, message.sequence);
-    WriteInteger(wire, 8, message.issuedMs);
-    std::copy(message.ciphertext.begin(), message.ciphertext.end(), wire.begin() + 16);
-    std::copy(message.tag.begin(), message.tag.end(), wire.begin() + 24);
-    NS_ABORT_MSG_UNLESS(
-        socket->Send(Create<Packet>(wire.data(), wire.size())) == static_cast<int>(wire.size()),
-        "UDP could not send the full security envelope");
-}
-
-std::optional<Envelope>
-Receive(Ptr<Socket> socket)
-{
-    auto packet = socket->Recv();
-    WireEnvelope wire{};
-    if (!packet || packet->GetSize() != wire.size())
-    {
-        return std::nullopt;
-    }
-    packet->CopyData(wire.data(), wire.size());
-    Envelope message{ReadInteger(wire, 0), ReadInteger(wire, 8), {}, {}};
-    std::copy_n(wire.begin() + 16, message.ciphertext.size(), message.ciphertext.begin());
-    std::copy_n(wire.begin() + 24, message.tag.size(), message.tag.begin());
-    return message;
-}
-
-} // namespace
 
 int
 main(int argc, char** argv)
@@ -142,7 +84,7 @@ main(int argc, char** argv)
 
     auto onRequest = [&](Ptr<Socket> socket) {
         requestArrivalUs = (Simulator::Now() - start).GetMicroSeconds();
-        const auto request = Receive(socket);
+        const auto request = secureai::ReceiveEnvelope(socket);
         if (!request)
         {
             targetOutcome = "malformed";
@@ -156,11 +98,11 @@ main(int argc, char** argv)
             return;
         }
         targetOutcome = "accepted";
-        Send(socket, targetSecurity.Seal(nowMs, request->sequence));
+        NS_ABORT_MSG_UNLESS(secureai::SendEnvelope(socket, targetSecurity.Seal(nowMs, request->sequence)), "Could not send confirmation");
     };
     auto onResponse = [&](Ptr<Socket> socket) {
         arrivalUs = (Simulator::Now() - start).GetMicroSeconds();
-        const auto response = Receive(socket);
+        const auto response = secureai::ReceiveEnvelope(socket);
         if (outcome != "pending" || Simulator::Now() >= deadline)
         {
             return;
@@ -175,7 +117,7 @@ main(int argc, char** argv)
     Simulator::Schedule(start, [&]() {
         const auto request = ueSecurity.Seal(Simulator::Now().GetMilliSeconds(), context);
         requestSequence = request.sequence;
-        Send(ue, request);
+        NS_ABORT_MSG_UNLESS(secureai::SendEnvelope(ue, request), "Could not send request");
     });
     Simulator::Schedule(deadline, [&]() {
         if (outcome == "pending")
@@ -189,7 +131,7 @@ main(int argc, char** argv)
     std::cout << "transport one_way_ms=" << oneWayMs << " deadline_ms=" << deadlineMs
               << " outcome=" << outcome << " target=" << targetOutcome
               << " request_arrival_us=" << requestArrivalUs << " response_arrival_us=" << arrivalUs
-              << " udp_payload_per_message_bytes=" << WireEnvelope{}.size()
+              << " udp_payload_per_message_bytes=" << secureai::EnvelopeBytes
               << " link_packets=" << linkPackets << " link_bytes=" << linkBytes << '\n';
     Simulator::Destroy();
     if ((!expectedOutcome.empty() && expectedOutcome != outcome) ||

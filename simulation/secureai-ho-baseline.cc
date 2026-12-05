@@ -9,9 +9,12 @@
 #include <string>
 
 #ifdef SECUREAI_SECURITY
+#include "async-verification.h"
 #include "gated-a3.h"
 #include "handover-security.h"
 #include "handover-policy.h"
+#include "udp-envelope.h"
+#include "ns3/point-to-point-module.h"
 
 #include <openssl/crypto.h>
 
@@ -33,6 +36,10 @@ main(int argc, char* argv[])
     std::string mobilityProfile = "steady";
     bool recordPhy = false;
     bool observeRecovery = false;
+    bool networkAuth = false;
+    uint32_t networkDelayMs = 10;
+    uint32_t candidateValidityMs = 100;
+    bool expectNetworkReject = false;
     CommandLine command(__FILE__);
     command.AddValue("speedMps", "UE speed along the positive x axis (0 to 30 m/s)", speedMps);
     command.AddValue("seed", "Positive simulation RNG seed", seed);
@@ -45,6 +52,11 @@ main(int argc, char* argv[])
                      observeRecovery);
 #ifdef SECUREAI_SECURITY
     command.AddValue("riskFixture", "Synthetic policy input: none, low, or high", riskFixture);
+    command.AddValue("networkAuth", "Use the experimental asynchronous UDP exchange", networkAuth);
+    command.AddValue("networkDelayMs", "One-way propagation delay on the control link", networkDelayMs);
+    command.AddValue("candidateValidityMs", "Maximum candidate age at confirmation", candidateValidityMs);
+    command.AddValue("expectNetworkReject", "Assert that no network candidate is admitted",
+                     expectNetworkReject);
 #endif
     command.Parse(argc, argv);
     if (!std::isfinite(speedMps) || speedMps < 0 || speedMps > 30 || seed == 0 || run == 0)
@@ -67,6 +79,13 @@ main(int argc, char* argv[])
         std::cerr << "Risk fixtures require a secure mode and a value of low or high.\n";
         return 2;
     }
+    if ((networkAuth && (!secure ||
+                         networkDelayMs > 200 || candidateValidityMs == 0 ||
+                         candidateValidityMs > 100)) || (expectNetworkReject && !networkAuth))
+    {
+        std::cerr << "Invalid network authentication options.\n";
+        return 2;
+    }
     if (mobilityProfile != "steady" && mobilityProfile != "drift" &&
         mobilityProfile != "weave" && mobilityProfile != "stop-go")
     {
@@ -81,7 +100,8 @@ main(int argc, char* argv[])
     }
     const bool expectReview = handoverMode == "secure" && riskFixture == "high";
     const bool withholdTarget =
-        handoverMode == "a3-reject" || (secure && (handoverMode != "secure" || expectReview));
+        handoverMode == "a3-reject" ||
+        (secure && (handoverMode != "secure" || expectReview || expectNetworkReject));
     const uint32_t duration = observeRecovery ? 19 : (useA3 ? 9 : 3);
     RngSeedManager::SetSeed(seed);
     RngSeedManager::SetRun(run);
@@ -138,6 +158,8 @@ main(int argc, char* argv[])
     if (useA3)
     {
         nr->SetHandoverAlgorithmType(secure ? "secureai::GatedA3" : "ns3::NrA3RsrpHandoverAlgorithm");
+        if (networkAuth)
+            nr->SetHandoverAlgorithmAttribute("ObserveCandidateChanges", BooleanValue(true));
         nr->SetHandoverAlgorithmAttribute("Hysteresis", DoubleValue(1.5));
         nr->SetHandoverAlgorithmAttribute("TimeToTrigger", TimeValue(MilliSeconds(128)));
         if (handoverMode == "a3-reject")
@@ -190,6 +212,7 @@ main(int argc, char* argv[])
     }
     auto sourceGnb = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(0));
     const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
+    uint32_t dispatchedTransaction = 0;
     uint32_t securityAllows = 0;
     uint32_t securityDenials = 0;
     uint32_t securityReviews = 0;
@@ -205,6 +228,40 @@ main(int argc, char* argv[])
     }
     std::unique_ptr<secureai::Endpoint> ueSecurity;
     std::unique_ptr<secureai::Endpoint> targetSecurity;
+    std::unique_ptr<secureai::AsyncVerification> exchange;
+    Ptr<Socket> ueControl;
+    Ptr<Socket> targetControl;
+    auto recordDecision = [&](bool verified, uint16_t target, const char* reason,
+                              std::optional<double> verificationUs, uint32_t id = 0) {
+        const auto action = secureai::DecideHandover(verified, riskScore);
+        const char* policyAction = "reject";
+        if (action == secureai::HandoverAction::Allow)
+        {
+            policyAction = "allow";
+            ++securityAllows;
+        }
+        else if (action == secureai::HandoverAction::Review)
+        {
+            policyAction = "review";
+            ++securityReviews;
+        }
+        else
+        {
+            ++securityDenials;
+        }
+        std::cout << "security_decision time_ns=" << Simulator::Now().GetNanoSeconds()
+                  << " time_ms=" << Simulator::Now().GetMilliSeconds()
+                  << " target_cell_id=" << target << " reason=" << reason
+                  << " policy_action=" << policyAction << " risk_fixture=" << riskFixture;
+        if (id)
+            std::cout << " transaction_id=" << id;
+        if (verificationUs)
+        {
+            std::cout << " verification_host_us=" << *verificationUs;
+        }
+        std::cout << '\n';
+        return action == secureai::HandoverAction::Allow;
+    };
     if (secure)
     {
         const secureai::LinkIdentity link{ueDevice->GetImsi(), sourceGnb->GetCellId(), targetCell};
@@ -224,58 +281,118 @@ main(int argc, char* argv[])
         sourceGnb->GetAttribute("NrHandoverAlgorithm", algorithm);
         auto gate = algorithm.Get<secureai::GatedA3>();
         NS_ABORT_MSG_UNLESS(gate, "Could not configure the security gate");
-        gate->authorize = [&](uint16_t rnti, uint16_t target) {
-            const auto now = Simulator::Now().GetMilliSeconds();
-            const char* reason = "unprovisioned";
-            bool verified = false;
-            const auto verificationStart = std::chrono::steady_clock::now();
-            if (targetSecurity && target == targetCell && ueDevice->GetRrc()->GetRnti() == rnti)
-            {
-                reason = "verification_failed";
-                try
+        if (networkAuth)
+        {
+            NodeContainer proxies;
+            proxies.Create(2);
+            PointToPointHelper controlLink;
+            controlLink.SetDeviceAttribute("DataRate", StringValue("10Mbps"));
+            controlLink.SetChannelAttribute("Delay", TimeValue(MilliSeconds(networkDelayMs)));
+            auto controlDevices = controlLink.Install(proxies);
+            internet.Install(proxies);
+            Ipv4AddressHelper controlAddresses;
+            controlAddresses.SetBase("10.20.0.0", "255.255.255.0");
+            auto controlIps = controlAddresses.Assign(controlDevices);
+            constexpr uint16_t controlPort = 5300;
+            ueControl = Socket::CreateSocket(proxies.Get(0), UdpSocketFactory::GetTypeId());
+            targetControl = Socket::CreateSocket(proxies.Get(1), UdpSocketFactory::GetTypeId());
+            InetSocketAddress ueAddress(controlIps.GetAddress(0), controlPort);
+            InetSocketAddress targetAddress(controlIps.GetAddress(1), controlPort);
+            NS_ABORT_MSG_UNLESS(ueControl->Bind(ueAddress) == 0 &&
+                                    targetControl->Bind(targetAddress) == 0 &&
+                                    ueControl->Connect(targetAddress) == 0 &&
+                                    targetControl->Connect(ueAddress) == 0,
+                                "Could not configure network authentication sockets");
+            const auto sourceCell = sourceGnb->GetCellId();
+            auto connected = [ueDevice, sourceCell](uint16_t rnti) {
+                const auto rrc = ueDevice->GetRrc();
+                return rrc->GetCellId() == sourceCell && rrc->GetRnti() == rnti &&
+                       rrc->GetState() == NrUeRrc::CONNECTED_NORMALLY;
+            };
+            auto decide = [&, gate = PeekPointer(gate)](
+                              const secureai::AsyncVerification::Transaction& tx,
+                              bool verified, const char* reason) {
+                std::cout << "network_auth transaction_id=" << tx.id << " elapsed_us="
+                          << (Simulator::Now() - tx.started).GetMicroSeconds()
+                          << " result=" << reason << '\n';
+                if (recordDecision(verified, tx.target, reason, tx.cryptoUs, tx.id))
                 {
-                    const auto request = ueSecurity->Seal(now, rnti);
-                    if (targetSecurity->Verify(request, now, rnti) == secureai::Verdict::Accepted)
+                    dispatchedTransaction = tx.id;
+                    gate->StartVerifiedHandover(tx.rnti, tx.target);
+                }
+            };
+            exchange = std::make_unique<secureai::AsyncVerification>(
+                ueSecurity.get(), targetSecurity.get(), targetCell, MilliSeconds(candidateValidityMs),
+                connected, [&](uint32_t id, const secureai::Envelope& request) {
+                    return secureai::SendEnvelope(ueControl, request, id);
+                }, decide);
+            auto onRequest = [&](Ptr<Socket> socket) {
+                uint32_t id;
+                if (auto request = secureai::ReceiveEnvelope(socket, &id))
+                    exchange->Request(id, *request, ueDevice->GetRrc()->GetRnti(),
+                                      [socket](uint32_t tx, const secureai::Envelope& response) {
+                                          return secureai::SendEnvelope(socket, response, tx);
+                                      });
+            };
+            auto onConfirmation = [&](Ptr<Socket> socket) {
+                uint32_t id;
+                if (auto reply = secureai::ReceiveEnvelope(socket, &id))
+                    exchange->Confirmation(id, *reply);
+            };
+            targetControl->SetRecvCallback(Callback<void, Ptr<Socket>>(onRequest));
+            ueControl->SetRecvCallback(Callback<void, Ptr<Socket>>(onConfirmation));
+            gate->requestVerification = [&](uint16_t rnti, uint16_t target) {
+                if (!dispatchedTransaction)
+                    exchange->Nominate(rnti, target);
+            };
+            gate->withdraw = [&](uint16_t rnti) { exchange->Withdraw(rnti); };
+            auto onState = [&](uint64_t, uint16_t, uint16_t, NrUeRrc::State, NrUeRrc::State state) {
+                if (state != NrUeRrc::CONNECTED_NORMALLY)
+                {
+                    exchange->ConnectionLost();
+                    if (state != NrUeRrc::CONNECTED_HANDOVER)
+                        dispatchedTransaction = 0;
+                }
+            };
+            NS_ABORT_MSG_UNLESS(ueDevice->GetRrc()->TraceConnectWithoutContext(
+                "StateTransition", Callback<void, uint64_t, uint16_t, uint16_t,
+                                            NrUeRrc::State, NrUeRrc::State>(onState)),
+                "Could not observe UE serving context");
+        }
+        else
+        {
+            gate->authorize = [&](uint16_t rnti, uint16_t target) {
+                const auto now = Simulator::Now().GetMilliSeconds();
+                const char* reason = "unprovisioned";
+                bool verified = false;
+                const auto verificationStart = std::chrono::steady_clock::now();
+                if (targetSecurity && target == targetCell && ueDevice->GetRrc()->GetRnti() == rnti)
+                {
+                    reason = "verification_failed";
+                    try
                     {
-                        const auto response = targetSecurity->Seal(now, request.sequence);
-                        verified = ueSecurity->Verify(response, now, request.sequence) ==
-                                   secureai::Verdict::Accepted;
+                        const auto request = ueSecurity->Seal(now, rnti);
+                        if (targetSecurity->Verify(request, now, rnti) == secureai::Verdict::Accepted)
+                        {
+                            const auto response = targetSecurity->Seal(now, request.sequence);
+                            verified = ueSecurity->Verify(response, now, request.sequence) ==
+                                       secureai::Verdict::Accepted;
+                        }
+                    }
+                    catch (const std::runtime_error&)
+                    {
+                        reason = "crypto_error";
                     }
                 }
-                catch (const std::runtime_error&)
+                const auto verificationUs = std::chrono::duration<double, std::micro>(
+                    std::chrono::steady_clock::now() - verificationStart).count();
+                if (verified)
                 {
-                    reason = "crypto_error";
+                    reason = "mutually_verified";
                 }
-            }
-            const auto verificationUs = std::chrono::duration<double, std::micro>(
-                std::chrono::steady_clock::now() - verificationStart).count();
-            if (verified)
-            {
-                reason = "mutually_verified";
-            }
-            const auto action = secureai::DecideHandover(verified, riskScore);
-            const char* policyAction = "reject";
-            if (action == secureai::HandoverAction::Allow)
-            {
-                policyAction = "allow";
-                ++securityAllows;
-            }
-            else if (action == secureai::HandoverAction::Review)
-            {
-                policyAction = "review";
-                ++securityReviews;
-            }
-            else
-            {
-                ++securityDenials;
-            }
-            std::cout << "security_decision time_ns=" << Simulator::Now().GetNanoSeconds()
-                      << " time_ms=" << now << " target_cell_id=" << target
-                      << " reason=" << reason << " policy_action=" << policyAction
-                      << " risk_fixture=" << riskFixture
-                      << " verification_host_us=" << verificationUs << '\n';
-            return action == secureai::HandoverAction::Allow;
-        };
+                return recordDecision(verified, target, reason, verificationUs);
+            };
+        }
     }
 #endif
     uint16_t initialCell = 0;
@@ -332,7 +449,10 @@ main(int argc, char* argv[])
             handoverStart = Simulator::Now();
             std::cout << "handover_start time_s=" << handoverStart.GetSeconds()
                       << " imsi=" << imsi << " source_cell_id=" << source
-                      << " target_cell_id=" << target << '\n';
+                      << " target_cell_id=" << target;
+            if (networkAuth)
+                std::cout << " transaction_id=" << dispatchedTransaction;
+            std::cout << '\n';
         };
         auto onComplete = [&](uint64_t imsi, uint16_t cell, uint16_t) {
             ++completions;
@@ -340,7 +460,13 @@ main(int argc, char* argv[])
             std::cout << "handover_complete time_s=" << Simulator::Now().GetSeconds()
                       << " imsi=" << imsi << " cell_id=" << cell
                       << " rrc_latency_ms="
-                      << (Simulator::Now() - handoverStart).GetSeconds() * 1000 << '\n';
+                      << (Simulator::Now() - handoverStart).GetSeconds() * 1000;
+            if (networkAuth)
+            {
+                std::cout << " transaction_id=" << dispatchedTransaction;
+                dispatchedTransaction = 0;
+            }
+            std::cout << '\n';
         };
         auto onMeasurement = [&](uint64_t, uint16_t cell, uint16_t,
                                  NrRrcSap::MeasurementReport report) {
@@ -464,7 +590,8 @@ main(int argc, char* argv[])
         std::cout << "policy_summary allowed=" << securityAllows << " rejected=" << securityDenials
                   << " review=" << securityReviews << '\n';
         const auto decisions = securityAllows + securityDenials + securityReviews;
-        passed = passed && decisions == targetReports;
+        passed = passed && (networkAuth ? decisions > 0 && decisions <= targetReports
+                                         : decisions == targetReports);
         if (expectReview)
         {
             passed = passed && securityReviews > 0 && securityReviews == decisions;
