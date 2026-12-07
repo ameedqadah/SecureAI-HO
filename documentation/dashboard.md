@@ -1,5 +1,7 @@
 # Phase 10 experiment dashboard
 
+**Three-gNB reference** displays the recorded Phase 14 experiment. Choose a case and report to see the measured UE position, gNB coordinates and both neighbour RSRP indices. The transaction table covers the entire selected case. Link failure and connection establishment are shown separately from RRC handover completions.
+
 The [Streamlit app](../dashboard/streamlit_app.py) reads saved SecureAI-HO artifacts from the workspace. In **Simulation runs**, select a dataset and a recorded run to inspect final serving cell, UDP delivery, handover counts and gate denials. The report slider replays the available RSRP measurements and corresponding decisions. Dataset summaries compare UDP delivery by credential scenario. The app exports visible events, visible denials and run summaries as CSV.
 
 In **Research results**, the dashboard displays the radio-only credential evaluation, its held-out predictions and Random Forest SHAP values, the synthetic behavior pilot, and the local PQC benchmark. Each panel downloads its original JSON report. These reports keep their original data scope and are independent of the selected simulation run.

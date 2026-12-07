@@ -14,7 +14,7 @@ cmake --build "$HOME/secureai-ho-toolchain/reproduction-build" -j 4
 ctest --test-dir "$HOME/secureai-ho-toolchain/reproduction-build" --output-on-failure
 ```
 
-The Phase 13 build registers 24 cases with `NS3_BUILD` set. These include the original standalone transport, secure transfer, credential rejection and review tests, the networked A3 gate, and transaction lifecycle regressions. The [Phase 13 guide](phase13.md) gives the matched UDP experiment command and evidence.
+The Phase 13 checkpoint registers 24 cases with `NS3_BUILD` set. Phase 14 adds four cases, giving 28 in the current build. Use the [Phase 13 guide](phase13.md) for the original matched UDP experiment and the [Phase 14 guide](phase14.md) for the three-cell evidence.
 
 ## End-to-end results
 

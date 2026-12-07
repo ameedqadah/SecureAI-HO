@@ -209,13 +209,59 @@ def replay(run, events, dataset_name, run_id):
             )
 
 
+def reference_view():
+    st.badge("Recorded simulation", icon=":material/history:", color="violet")
+    st.title("Three-gNB reference")
+    path = ROOT / "reports" / "evidence" / "phase14-reference.json"
+    if not path.is_file():
+        st.info("No recorded three-cell reference found.")
+        return
+    cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
+    case = st.sidebar.selectbox("Reference case", list(cases))
+    data = cases[case]["events"]
+    if data["rrc_link_failure"]:
+        last = data["rrc_connection"][-1]
+        st.caption(f'Recorded link failures: {len(data["rrc_link_failure"])} · '
+                   f'Last connection established on gNB {last["cell_id"]} at {last["time_s"]} s')
+    radio = pd.DataFrame(data["a3_neighbour"])
+    report_id = st.selectbox("A3 report", radio["report"].unique())
+    rows = radio[radio["report"] == report_id]
+    sample = rows.iloc[0]
+    positions = [dict(label=f'gNB {p["cell"]}', x=float(p["x"]), y=float(p["y"]))
+                 for p in data["gnb_position"]]
+    positions.append(dict(label="UE", x=float(sample["ue_x"]), y=float(sample["ue_y"])))
+    st.caption(f'Simulation time {int(sample["time_ns"]) / 1e9:.6f} s · serving gNB {sample["source"]}')
+    nodes = alt.Chart(pd.DataFrame(positions)).encode(
+        x=alt.X("x:Q", title="X (m)", scale=alt.Scale(padding=35)),
+        y=alt.Y("y:Q", title="Y (m)", scale=alt.Scale(padding=22)),
+        tooltip=["label:N", "x:Q", "y:Q"])
+    st.altair_chart((nodes.mark_point(filled=True, size=110, color=ACCENT) +
+                     nodes.mark_text(dy=-15, color="#F4F4F5").encode(text="label:N")).properties(height=200),
+                    width="stretch", alt="Recorded gNB positions and UE position at the selected report")
+    st.subheader("Radio-eligible neighbours")
+    st.dataframe(rows[["cell", "rsrp_range", "serving_rsrp_range"]].rename(columns={
+        "cell": "Candidate gNB", "rsrp_range": "Candidate RSRP index",
+        "serving_rsrp_range": "Serving RSRP index"}), hide_index=True)
+    st.subheader("Recorded transactions")
+    decisions = pd.DataFrame(data["security_decision"])
+    terminal = pd.DataFrame(data["network_auth"])
+    joined = decisions.merge(terminal[["transaction_id", "elapsed_us"]], on="transaction_id",
+                             validate="one_to_one")
+    completed = {row["transaction_id"] for row in data["handover_complete"]}
+    joined["RRC completed"] = joined["transaction_id"].isin(completed)
+    st.dataframe(joined[["transaction_id", "target_cell_id", "policy_action", "reason",
+                         "elapsed_us", "verification_host_us", "RRC completed"]], hide_index=True)
+
+
 with st.sidebar:
     st.markdown("## :violet[:material/shield_lock:] SecureAI-HO")
     st.caption("5G NR handover research")
     st.divider()
-    view = st.radio("View", ["Simulation runs", "Research results"])
+    view = st.radio("View", ["Simulation runs", "Three-gNB reference", "Research results"])
 
-if view == "Research results":
+if view == "Three-gNB reference":
+    reference_view()
+elif view == "Research results":
     st.badge("Offline research", icon=":material/science:", color="violet")
     st.title("Research results")
     report_view(("phase7-negative-control.json",), "Credential classification", render_ml, "ml")
