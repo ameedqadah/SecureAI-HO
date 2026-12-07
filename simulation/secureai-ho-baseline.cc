@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <set>
 #include <string>
 
 #ifdef SECUREAI_SECURITY
@@ -37,6 +38,7 @@ main(int argc, char* argv[])
     bool recordPhy = false;
     bool observeRecovery = false;
     bool networkAuth = false;
+    bool threeGnb = false;
     uint32_t networkDelayMs = 10;
     uint32_t candidateValidityMs = 100;
     bool expectNetworkReject = false;
@@ -53,12 +55,18 @@ main(int argc, char* argv[])
 #ifdef SECUREAI_SECURITY
     command.AddValue("riskFixture", "Synthetic policy input: none, low, or high", riskFixture);
     command.AddValue("networkAuth", "Use the experimental asynchronous UDP exchange", networkAuth);
+    command.AddValue("threeGnb", "Three-cell reference with one provisioned neighbour", threeGnb);
     command.AddValue("networkDelayMs", "One-way propagation delay on the control link", networkDelayMs);
     command.AddValue("candidateValidityMs", "Maximum candidate age at confirmation", candidateValidityMs);
     command.AddValue("expectNetworkReject", "Assert that no network candidate is admitted",
                      expectNetworkReject);
 #endif
     command.Parse(argc, argv);
+    if (threeGnb && !networkAuth)
+    {
+        std::cerr << "The three-cell reference requires networkAuth.\n";
+        return 2;
+    }
     if (!std::isfinite(speedMps) || speedMps < 0 || speedMps > 30 || seed == 0 || run == 0)
     {
         std::cerr << "Expected speedMps in [0, 30] and positive seed and run values.\n";
@@ -107,18 +115,21 @@ main(int argc, char* argv[])
     RngSeedManager::SetRun(run);
 
     NodeContainer gnbs;
-    gnbs.Create(2);
+    gnbs.Create(threeGnb ? 3 : 2);
     NodeContainer ues;
     ues.Create(1);
     MobilityHelper mobility;
     auto gnbPositions = CreateObject<ListPositionAllocator>();
-    gnbPositions->Add(Vector(0, 0, 10));
-    gnbPositions->Add(Vector(250, 0, 10));
+    gnbPositions->Add(Vector(threeGnb ? -320 : 0, 0, 10));
+    gnbPositions->Add(threeGnb ? Vector(150, 12, 10) : Vector(250, 0, 10));
+    if (threeGnb)
+        gnbPositions->Add(Vector(128, -12, 10));
     mobility.SetPositionAllocator(gnbPositions);
     mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
     mobility.Install(gnbs);
     auto uePositions = CreateObject<ListPositionAllocator>();
-    uePositions->Add(Vector(20, 0, 1.5));
+    const double initialX = threeGnb ? 100 : 20;
+    uePositions->Add(Vector(initialX, 0, 1.5));
     mobility.SetPositionAllocator(uePositions);
     mobility.SetMobilityModel("ns3::ConstantVelocityMobilityModel");
     mobility.Install(ues);
@@ -183,6 +194,15 @@ main(int argc, char* argv[])
     channel->AssignChannelsToBands({band});
     auto bwps = CcBwpCreator::GetAllBwps({band});
     auto gnbDevices = nr->InstallGnbDevice(gnbs, bwps);
+    if (threeGnb)
+    {
+        for (uint32_t i = 0; i < gnbs.GetN(); ++i)
+        {
+            auto pos = gnbs.Get(i)->GetObject<MobilityModel>()->GetPosition();
+            std::cout << "gnb_position cell=" << DynamicCast<NrGnbNetDevice>(gnbDevices.Get(i))->GetCellId()
+                      << " x=" << pos.x << " y=" << pos.y << '\n';
+        }
+    }
     auto ueDevices = nr->InstallUeDevice(ues, bwps);
     nr->AssignStreams({.gnbDevs = gnbDevices, .ueDevs = ueDevices});
 
@@ -214,6 +234,8 @@ main(int argc, char* argv[])
     const auto targetCell = DynamicCast<NrGnbNetDevice>(gnbDevices.Get(1))->GetCellId();
     uint32_t dispatchedTransaction = 0;
     uint32_t securityAllows = 0;
+    uint32_t referenceReports = 0;
+    uint32_t dualReports = 0;
     uint32_t securityDenials = 0;
     uint32_t securityReviews = 0;
 #ifdef SECUREAI_SECURITY
@@ -281,6 +303,30 @@ main(int argc, char* argv[])
         sourceGnb->GetAttribute("NrHandoverAlgorithm", algorithm);
         auto gate = algorithm.Get<secureai::GatedA3>();
         NS_ABORT_MSG_UNLESS(gate, "Could not configure the security gate");
+        if (threeGnb)
+        {
+            gate->observeA3 = [&](uint16_t rnti, const NrRrcSap::MeasResults& report) {
+                ++referenceReports;
+                std::set<uint16_t> eligible;
+                const auto pos = ueMobility->GetPosition();
+                for (const auto& cell : report.measResultListEutra)
+                {
+                    // In this pinned profile both admission floors are range zero.
+                    if (report.haveMeasResultNeighCells && cell.haveRsrpResult && cell.rsrpResult > 0 &&
+                        cell.physCellId != sourceGnb->GetCellId())
+                    {
+                        eligible.insert(cell.physCellId);
+                        std::cout << "a3_neighbour report=" << referenceReports << " time_ns="
+                                  << Simulator::Now().GetNanoSeconds() << " rnti=" << rnti
+                                  << " source=" << sourceGnb->GetCellId() << " cell=" << cell.physCellId
+                                  << " rsrp_range=" << unsigned(cell.rsrpResult)
+                                  << " serving_rsrp_range=" << unsigned(report.measResultPCell.rsrpResult)
+                                  << " ue_x=" << pos.x << " ue_y=" << pos.y << '\n';
+                    }
+                }
+                dualReports += eligible.size() == 2;
+            };
+        }
         if (networkAuth)
         {
             NodeContainer proxies;
@@ -396,8 +442,10 @@ main(int argc, char* argv[])
     }
 #endif
     uint16_t initialCell = 0;
+    uint16_t lastEstablishedCell = 0;
     uint32_t connections = 0;
     auto onConnection = [&](uint64_t imsi, uint16_t cell, uint16_t rnti) {
+        lastEstablishedCell = cell;
         if (++connections == 1)
         {
             initialCell = cell;
@@ -405,7 +453,7 @@ main(int argc, char* argv[])
         std::cout << "rrc_connection"
                   << " time_s=" << Simulator::Now().GetSeconds() << " imsi=" << imsi
                   << " cell_id=" << cell << " rnti=" << rnti;
-        if (observeRecovery)
+        if (observeRecovery || threeGnb)
         {
             std::cout << " time_ns=" << Simulator::Now().GetNanoSeconds();
         }
@@ -426,7 +474,7 @@ main(int argc, char* argv[])
     Time maxRxGap;
     Time rxBeforeFirstFailure;
     Time rxAfterFirstFailure;
-    if (observeRecovery)
+    if (observeRecovery || threeGnb)
     {
         auto onLinkFailure = [&](uint64_t, uint16_t cell, uint16_t) {
             if (++linkFailures == 1)
@@ -554,23 +602,29 @@ main(int argc, char* argv[])
     const double finalX = ueMobility->GetPosition().x;
     const auto expectedCell = sourceGnb->GetCellId();
     std::cout << "baseline seed=" << seed << " run=" << run << " speed_mps=" << speedMps
-              << " ue_start_x_m=20 ue_end_x_m=" << finalX << " source_cell_id=" << expectedCell
+              << " ue_start_x_m=" << initialX << " ue_end_x_m=" << finalX << " source_cell_id=" << expectedCell
               << " tx_packets=" << sent << " rx_packets=" << received << '\n';
     const uint16_t finalCell = ueDevice->GetRrc()->GetCellId();
     bool passed = initialCell == expectedCell && initialCell != 0 && sent > 0 &&
                   received > 0 && received <= sent &&
-                  std::abs(finalX - (20 + duration * speedMps)) < 1e-6;
+                  std::abs(finalX - (initialX + duration * speedMps)) < 1e-6;
     if (useA3)
     {
         std::cout << "handover_summary mode=" << handoverMode
                   << " target_reports=" << targetReports << " starts=" << starts
                   << " completions=" << completions << " final_cell_id=" << finalCell
                   << " rx_after_handover=" << rxAfterHandover << '\n';
+        if (threeGnb)
+        {
+            std::cout << "reference_summary reports=" << referenceReports << " dual_reports=" << dualReports << '\n';
+            passed = passed && dualReports > 0;
+        }
         passed = passed && targetReports > 0;
         if (withholdTarget)
         {
             passed = passed && starts == 0 && completions == 0 &&
-                     (observeRecovery || finalCell == expectedCell);
+                     (observeRecovery || finalCell == expectedCell ||
+                      (threeGnb && connections > 1 && linkFailures > 0 && finalCell == lastEstablishedCell));
         }
         else
         {
@@ -590,7 +644,7 @@ main(int argc, char* argv[])
         std::cout << "policy_summary allowed=" << securityAllows << " rejected=" << securityDenials
                   << " review=" << securityReviews << '\n';
         const auto decisions = securityAllows + securityDenials + securityReviews;
-        passed = passed && (networkAuth ? decisions > 0 && decisions <= targetReports
+        passed = passed && (networkAuth ? decisions > 0 && decisions <= (threeGnb ? referenceReports : targetReports)
                                          : decisions == targetReports);
         if (expectReview)
         {
@@ -602,7 +656,7 @@ main(int argc, char* argv[])
         }
         else
         {
-            passed = passed && securityAllows == 1 && securityAllows == decisions;
+            passed = passed && securityAllows == 1 && (threeGnb || securityAllows == decisions);
         }
     }
     Simulator::Destroy();

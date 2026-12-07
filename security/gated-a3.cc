@@ -41,6 +41,9 @@ void
 GatedA3::DoReportUeMeas(uint16_t rnti, ns3::NrRrcSap::MeasResults results)
 {
     m_nominated = false;
+    if (observeA3 &&
+        std::find(m_reportIds.begin(), m_reportIds.end(), results.measId) != m_reportIds.end())
+        observeA3(rnti, results);
     NrA3RsrpHandoverAlgorithm::DoReportUeMeas(rnti, results);
     if (withdraw && !m_nominated &&
         std::find(m_reportIds.begin(), m_reportIds.end(), results.measId) != m_reportIds.end())

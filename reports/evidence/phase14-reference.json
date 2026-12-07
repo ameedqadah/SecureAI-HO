@@ -1,0 +1,1250 @@
+{
+  "binary_sha256": "cd4867dbe4a1fe29cfa6ce242414d5ad965c272f4adb8118b2946a172bd24df9",
+  "cases": {
+    "verified": {
+      "args": [
+        "--seed=1",
+        "--run=1",
+        "--threeGnb=1",
+        "--networkAuth=1",
+        "--handover=secure"
+      ],
+      "events": {
+        "gnb_position": [
+          {
+            "cell": "1",
+            "x": "-320",
+            "y": "0"
+          },
+          {
+            "cell": "2",
+            "x": "150",
+            "y": "12"
+          },
+          {
+            "cell": "3",
+            "x": "128",
+            "y": "-12"
+          }
+        ],
+        "a3_neighbour": [
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "83",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          },
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "73",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          }
+        ],
+        "candidate_nomination": [
+          {
+            "transaction_id": "1",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "328001000"
+          }
+        ],
+        "auth_exchange": [
+          {
+            "transaction_id": "1",
+            "event": "request_tx",
+            "time_ns": "328001000",
+            "crypto_host_us": "24.55"
+          },
+          {
+            "transaction_id": "1",
+            "event": "target_verified",
+            "time_ns": "338057000",
+            "crypto_host_us": "13.927"
+          },
+          {
+            "transaction_id": "1",
+            "event": "confirmation_tx",
+            "time_ns": "338057000",
+            "crypto_host_us": "2.696"
+          },
+          {
+            "transaction_id": "1",
+            "event": "confirmation_rx",
+            "time_ns": "348113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "1",
+            "event": "source_verified",
+            "time_ns": "348113000",
+            "crypto_host_us": "10.203"
+          }
+        ],
+        "network_auth": [
+          {
+            "transaction_id": "1",
+            "elapsed_us": "20112",
+            "result": "mutually_verified"
+          }
+        ],
+        "security_decision": [
+          {
+            "time_ns": "348113000",
+            "time_ms": "348",
+            "target_cell_id": "2",
+            "reason": "mutually_verified",
+            "policy_action": "allow",
+            "risk_fixture": "none",
+            "transaction_id": "1",
+            "verification_host_us": "51.376"
+          }
+        ],
+        "handover_start": [
+          {
+            "time_s": "0.348113",
+            "imsi": "3",
+            "source_cell_id": "1",
+            "target_cell_id": "2",
+            "transaction_id": "1"
+          }
+        ],
+        "handover_complete": [
+          {
+            "time_s": "0.351536",
+            "imsi": "3",
+            "cell_id": "2",
+            "rrc_latency_ms": "3.42255",
+            "transaction_id": "1"
+          }
+        ],
+        "baseline": [
+          {
+            "seed": "1",
+            "run": "1",
+            "speed_mps": "10",
+            "ue_start_x_m": "100",
+            "ue_end_x_m": "190",
+            "source_cell_id": "1",
+            "tx_packets": "800",
+            "rx_packets": "800"
+          }
+        ],
+        "reference_summary": [
+          {
+            "reports": "1",
+            "dual_reports": "1"
+          }
+        ],
+        "handover_summary": [
+          {
+            "mode": "secure",
+            "target_reports": "1",
+            "starts": "1",
+            "completions": "1",
+            "final_cell_id": "2",
+            "rx_after_handover": "800"
+          }
+        ],
+        "rrc_connection": [
+          {
+            "time_s": "0.0315357",
+            "imsi": "3",
+            "cell_id": "1",
+            "rnti": "4",
+            "time_ns": "31535713"
+          }
+        ],
+        "rrc_link_failure": []
+      }
+    },
+    "invalid key": {
+      "args": [
+        "--seed=1",
+        "--run=1",
+        "--threeGnb=1",
+        "--networkAuth=1",
+        "--handover=secure-invalid-key"
+      ],
+      "events": {
+        "gnb_position": [
+          {
+            "cell": "1",
+            "x": "-320",
+            "y": "0"
+          },
+          {
+            "cell": "2",
+            "x": "150",
+            "y": "12"
+          },
+          {
+            "cell": "3",
+            "x": "128",
+            "y": "-12"
+          }
+        ],
+        "a3_neighbour": [
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "83",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          },
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "73",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          },
+          {
+            "report": "2",
+            "time_ns": "1352001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "85",
+            "serving_rsrp_range": "61",
+            "ue_x": "113.52",
+            "ue_y": "0"
+          },
+          {
+            "report": "2",
+            "time_ns": "1352001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "75",
+            "serving_rsrp_range": "61",
+            "ue_x": "113.52",
+            "ue_y": "0"
+          },
+          {
+            "report": "3",
+            "time_ns": "2376001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "87",
+            "serving_rsrp_range": "60",
+            "ue_x": "123.76",
+            "ue_y": "0"
+          },
+          {
+            "report": "3",
+            "time_ns": "2376001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "78",
+            "serving_rsrp_range": "60",
+            "ue_x": "123.76",
+            "ue_y": "0"
+          },
+          {
+            "report": "4",
+            "time_ns": "3400001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "90",
+            "serving_rsrp_range": "60",
+            "ue_x": "134",
+            "ue_y": "0"
+          },
+          {
+            "report": "4",
+            "time_ns": "3400001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "79",
+            "serving_rsrp_range": "60",
+            "ue_x": "134",
+            "ue_y": "0"
+          },
+          {
+            "report": "5",
+            "time_ns": "4424001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "93",
+            "serving_rsrp_range": "60",
+            "ue_x": "144.24",
+            "ue_y": "0"
+          },
+          {
+            "report": "5",
+            "time_ns": "4424001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "77",
+            "serving_rsrp_range": "60",
+            "ue_x": "144.24",
+            "ue_y": "0"
+          },
+          {
+            "report": "6",
+            "time_ns": "5448001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "95",
+            "serving_rsrp_range": "59",
+            "ue_x": "154.48",
+            "ue_y": "0"
+          },
+          {
+            "report": "6",
+            "time_ns": "5448001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "74",
+            "serving_rsrp_range": "59",
+            "ue_x": "154.48",
+            "ue_y": "0"
+          },
+          {
+            "report": "7",
+            "time_ns": "6472001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "93",
+            "serving_rsrp_range": "59",
+            "ue_x": "164.72",
+            "ue_y": "0"
+          },
+          {
+            "report": "7",
+            "time_ns": "6472001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "72",
+            "serving_rsrp_range": "59",
+            "ue_x": "164.72",
+            "ue_y": "0"
+          }
+        ],
+        "candidate_nomination": [
+          {
+            "transaction_id": "1",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "328001000"
+          },
+          {
+            "transaction_id": "2",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "1352001000"
+          },
+          {
+            "transaction_id": "3",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "2376001000"
+          },
+          {
+            "transaction_id": "4",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "3400001000"
+          },
+          {
+            "transaction_id": "5",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "4424001000"
+          },
+          {
+            "transaction_id": "6",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "5448001000"
+          },
+          {
+            "transaction_id": "7",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "6472001000"
+          }
+        ],
+        "auth_exchange": [
+          {
+            "transaction_id": "1",
+            "event": "request_tx",
+            "time_ns": "328001000",
+            "crypto_host_us": "22.943"
+          },
+          {
+            "transaction_id": "1",
+            "event": "target_rejected",
+            "time_ns": "338057000",
+            "crypto_host_us": "11.603"
+          },
+          {
+            "transaction_id": "2",
+            "event": "request_tx",
+            "time_ns": "1352001000",
+            "crypto_host_us": "28.145"
+          },
+          {
+            "transaction_id": "2",
+            "event": "target_rejected",
+            "time_ns": "1362057000",
+            "crypto_host_us": "21.704"
+          },
+          {
+            "transaction_id": "3",
+            "event": "request_tx",
+            "time_ns": "2376001000",
+            "crypto_host_us": "26.337"
+          },
+          {
+            "transaction_id": "3",
+            "event": "target_rejected",
+            "time_ns": "2386057000",
+            "crypto_host_us": "29.729"
+          },
+          {
+            "transaction_id": "4",
+            "event": "request_tx",
+            "time_ns": "3400001000",
+            "crypto_host_us": "19.006"
+          },
+          {
+            "transaction_id": "4",
+            "event": "target_rejected",
+            "time_ns": "3410057000",
+            "crypto_host_us": "29.732"
+          },
+          {
+            "transaction_id": "5",
+            "event": "request_tx",
+            "time_ns": "4424001000",
+            "crypto_host_us": "17.659"
+          },
+          {
+            "transaction_id": "5",
+            "event": "target_rejected",
+            "time_ns": "4434057000",
+            "crypto_host_us": "14.369"
+          },
+          {
+            "transaction_id": "6",
+            "event": "request_tx",
+            "time_ns": "5448001000",
+            "crypto_host_us": "18.656"
+          },
+          {
+            "transaction_id": "6",
+            "event": "target_rejected",
+            "time_ns": "5458057000",
+            "crypto_host_us": "11.894"
+          },
+          {
+            "transaction_id": "7",
+            "event": "request_tx",
+            "time_ns": "6472001000",
+            "crypto_host_us": "18.148"
+          },
+          {
+            "transaction_id": "7",
+            "event": "target_rejected",
+            "time_ns": "6482057000",
+            "crypto_host_us": "9.946"
+          }
+        ],
+        "network_auth": [
+          {
+            "transaction_id": "1",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "2",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "3",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "4",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "5",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "6",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "7",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          }
+        ],
+        "security_decision": [
+          {
+            "time_ns": "428001000",
+            "time_ms": "428",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "1",
+            "verification_host_us": "34.546"
+          },
+          {
+            "time_ns": "1452001000",
+            "time_ms": "1452",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "2",
+            "verification_host_us": "49.849"
+          },
+          {
+            "time_ns": "2476001000",
+            "time_ms": "2476",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "3",
+            "verification_host_us": "56.066"
+          },
+          {
+            "time_ns": "3500001000",
+            "time_ms": "3500",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "4",
+            "verification_host_us": "48.738"
+          },
+          {
+            "time_ns": "4524001000",
+            "time_ms": "4524",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "5",
+            "verification_host_us": "32.028"
+          },
+          {
+            "time_ns": "5548001000",
+            "time_ms": "5548",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "6",
+            "verification_host_us": "30.55"
+          },
+          {
+            "time_ns": "6572001000",
+            "time_ms": "6572",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "7",
+            "verification_host_us": "28.094"
+          }
+        ],
+        "handover_start": [],
+        "handover_complete": [],
+        "baseline": [
+          {
+            "seed": "1",
+            "run": "1",
+            "speed_mps": "10",
+            "ue_start_x_m": "100",
+            "ue_end_x_m": "190",
+            "source_cell_id": "1",
+            "tx_packets": "800",
+            "rx_packets": "781"
+          }
+        ],
+        "reference_summary": [
+          {
+            "reports": "7",
+            "dual_reports": "7"
+          }
+        ],
+        "handover_summary": [
+          {
+            "mode": "secure-invalid-key",
+            "target_reports": "7",
+            "starts": "0",
+            "completions": "0",
+            "final_cell_id": "2",
+            "rx_after_handover": "0"
+          }
+        ],
+        "rrc_connection": [
+          {
+            "time_s": "0.0315357",
+            "imsi": "3",
+            "cell_id": "1",
+            "rnti": "4",
+            "time_ns": "31535713"
+          },
+          {
+            "time_s": "6.83154",
+            "imsi": "3",
+            "cell_id": "2",
+            "rnti": "4",
+            "time_ns": "6831535713"
+          }
+        ],
+        "rrc_link_failure": [
+          {
+            "time_ns": "6655035713",
+            "cell_id": "1"
+          }
+        ]
+      }
+    },
+    "timeout": {
+      "args": [
+        "--seed=1",
+        "--run=1",
+        "--threeGnb=1",
+        "--networkAuth=1",
+        "--handover=secure",
+        "--networkDelayMs=60",
+        "--expectNetworkReject=1"
+      ],
+      "events": {
+        "gnb_position": [
+          {
+            "cell": "1",
+            "x": "-320",
+            "y": "0"
+          },
+          {
+            "cell": "2",
+            "x": "150",
+            "y": "12"
+          },
+          {
+            "cell": "3",
+            "x": "128",
+            "y": "-12"
+          }
+        ],
+        "a3_neighbour": [
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "83",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          },
+          {
+            "report": "1",
+            "time_ns": "328001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "73",
+            "serving_rsrp_range": "61",
+            "ue_x": "103.28",
+            "ue_y": "0"
+          },
+          {
+            "report": "2",
+            "time_ns": "1352001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "85",
+            "serving_rsrp_range": "61",
+            "ue_x": "113.52",
+            "ue_y": "0"
+          },
+          {
+            "report": "2",
+            "time_ns": "1352001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "75",
+            "serving_rsrp_range": "61",
+            "ue_x": "113.52",
+            "ue_y": "0"
+          },
+          {
+            "report": "3",
+            "time_ns": "2376001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "87",
+            "serving_rsrp_range": "60",
+            "ue_x": "123.76",
+            "ue_y": "0"
+          },
+          {
+            "report": "3",
+            "time_ns": "2376001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "78",
+            "serving_rsrp_range": "60",
+            "ue_x": "123.76",
+            "ue_y": "0"
+          },
+          {
+            "report": "4",
+            "time_ns": "3400001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "90",
+            "serving_rsrp_range": "60",
+            "ue_x": "134",
+            "ue_y": "0"
+          },
+          {
+            "report": "4",
+            "time_ns": "3400001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "79",
+            "serving_rsrp_range": "60",
+            "ue_x": "134",
+            "ue_y": "0"
+          },
+          {
+            "report": "5",
+            "time_ns": "4424001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "93",
+            "serving_rsrp_range": "60",
+            "ue_x": "144.24",
+            "ue_y": "0"
+          },
+          {
+            "report": "5",
+            "time_ns": "4424001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "77",
+            "serving_rsrp_range": "60",
+            "ue_x": "144.24",
+            "ue_y": "0"
+          },
+          {
+            "report": "6",
+            "time_ns": "5448001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "95",
+            "serving_rsrp_range": "59",
+            "ue_x": "154.48",
+            "ue_y": "0"
+          },
+          {
+            "report": "6",
+            "time_ns": "5448001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "74",
+            "serving_rsrp_range": "59",
+            "ue_x": "154.48",
+            "ue_y": "0"
+          },
+          {
+            "report": "7",
+            "time_ns": "6472001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "2",
+            "rsrp_range": "93",
+            "serving_rsrp_range": "59",
+            "ue_x": "164.72",
+            "ue_y": "0"
+          },
+          {
+            "report": "7",
+            "time_ns": "6472001000",
+            "rnti": "4",
+            "source": "1",
+            "cell": "3",
+            "rsrp_range": "72",
+            "serving_rsrp_range": "59",
+            "ue_x": "164.72",
+            "ue_y": "0"
+          }
+        ],
+        "candidate_nomination": [
+          {
+            "transaction_id": "1",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "328001000"
+          },
+          {
+            "transaction_id": "2",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "1352001000"
+          },
+          {
+            "transaction_id": "3",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "2376001000"
+          },
+          {
+            "transaction_id": "4",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "3400001000"
+          },
+          {
+            "transaction_id": "5",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "4424001000"
+          },
+          {
+            "transaction_id": "6",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "5448001000"
+          },
+          {
+            "transaction_id": "7",
+            "rnti": "4",
+            "target_cell_id": "2",
+            "time_ns": "6472001000"
+          }
+        ],
+        "auth_exchange": [
+          {
+            "transaction_id": "1",
+            "event": "request_tx",
+            "time_ns": "328001000",
+            "crypto_host_us": "49.321"
+          },
+          {
+            "transaction_id": "1",
+            "event": "target_verified",
+            "time_ns": "388057000",
+            "crypto_host_us": "37.913"
+          },
+          {
+            "transaction_id": "1",
+            "event": "confirmation_tx",
+            "time_ns": "388057000",
+            "crypto_host_us": "5.866"
+          },
+          {
+            "transaction_id": "1",
+            "event": "confirmation_rx",
+            "time_ns": "448113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "1",
+            "event": "obsolete_confirmation",
+            "time_ns": "448113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "2",
+            "event": "request_tx",
+            "time_ns": "1352001000",
+            "crypto_host_us": "19.1"
+          },
+          {
+            "transaction_id": "2",
+            "event": "target_verified",
+            "time_ns": "1412057000",
+            "crypto_host_us": "21.901"
+          },
+          {
+            "transaction_id": "2",
+            "event": "confirmation_tx",
+            "time_ns": "1412057000",
+            "crypto_host_us": "2.32"
+          },
+          {
+            "transaction_id": "2",
+            "event": "confirmation_rx",
+            "time_ns": "1472113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "2",
+            "event": "obsolete_confirmation",
+            "time_ns": "1472113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "3",
+            "event": "request_tx",
+            "time_ns": "2376001000",
+            "crypto_host_us": "29.509"
+          },
+          {
+            "transaction_id": "3",
+            "event": "target_verified",
+            "time_ns": "2436057000",
+            "crypto_host_us": "18.34"
+          },
+          {
+            "transaction_id": "3",
+            "event": "confirmation_tx",
+            "time_ns": "2436057000",
+            "crypto_host_us": "2.159"
+          },
+          {
+            "transaction_id": "3",
+            "event": "confirmation_rx",
+            "time_ns": "2496113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "3",
+            "event": "obsolete_confirmation",
+            "time_ns": "2496113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "4",
+            "event": "request_tx",
+            "time_ns": "3400001000",
+            "crypto_host_us": "20.174"
+          },
+          {
+            "transaction_id": "4",
+            "event": "target_verified",
+            "time_ns": "3460057000",
+            "crypto_host_us": "31.05"
+          },
+          {
+            "transaction_id": "4",
+            "event": "confirmation_tx",
+            "time_ns": "3460057000",
+            "crypto_host_us": "2.323"
+          },
+          {
+            "transaction_id": "4",
+            "event": "confirmation_rx",
+            "time_ns": "3520113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "4",
+            "event": "obsolete_confirmation",
+            "time_ns": "3520113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "5",
+            "event": "request_tx",
+            "time_ns": "4424001000",
+            "crypto_host_us": "22.245"
+          },
+          {
+            "transaction_id": "5",
+            "event": "target_verified",
+            "time_ns": "4484057000",
+            "crypto_host_us": "22.417"
+          },
+          {
+            "transaction_id": "5",
+            "event": "confirmation_tx",
+            "time_ns": "4484057000",
+            "crypto_host_us": "2.092"
+          },
+          {
+            "transaction_id": "5",
+            "event": "confirmation_rx",
+            "time_ns": "4544113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "5",
+            "event": "obsolete_confirmation",
+            "time_ns": "4544113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "6",
+            "event": "request_tx",
+            "time_ns": "5448001000",
+            "crypto_host_us": "19.42"
+          },
+          {
+            "transaction_id": "6",
+            "event": "target_verified",
+            "time_ns": "5508057000",
+            "crypto_host_us": "173.964"
+          },
+          {
+            "transaction_id": "6",
+            "event": "confirmation_tx",
+            "time_ns": "5508057000",
+            "crypto_host_us": "3.427"
+          },
+          {
+            "transaction_id": "6",
+            "event": "confirmation_rx",
+            "time_ns": "5568113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "6",
+            "event": "obsolete_confirmation",
+            "time_ns": "5568113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "7",
+            "event": "request_tx",
+            "time_ns": "6472001000",
+            "crypto_host_us": "29.039"
+          },
+          {
+            "transaction_id": "7",
+            "event": "target_verified",
+            "time_ns": "6532057000",
+            "crypto_host_us": "26.636"
+          },
+          {
+            "transaction_id": "7",
+            "event": "confirmation_tx",
+            "time_ns": "6532057000",
+            "crypto_host_us": "2.017"
+          },
+          {
+            "transaction_id": "7",
+            "event": "confirmation_rx",
+            "time_ns": "6592113000",
+            "crypto_host_us": "0"
+          },
+          {
+            "transaction_id": "7",
+            "event": "obsolete_confirmation",
+            "time_ns": "6592113000",
+            "crypto_host_us": "0"
+          }
+        ],
+        "network_auth": [
+          {
+            "transaction_id": "1",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "2",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "3",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "4",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "5",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "6",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          },
+          {
+            "transaction_id": "7",
+            "elapsed_us": "100000",
+            "result": "network_timeout"
+          }
+        ],
+        "security_decision": [
+          {
+            "time_ns": "428001000",
+            "time_ms": "428",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "1",
+            "verification_host_us": "93.1"
+          },
+          {
+            "time_ns": "1452001000",
+            "time_ms": "1452",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "2",
+            "verification_host_us": "43.321"
+          },
+          {
+            "time_ns": "2476001000",
+            "time_ms": "2476",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "3",
+            "verification_host_us": "50.008"
+          },
+          {
+            "time_ns": "3500001000",
+            "time_ms": "3500",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "4",
+            "verification_host_us": "53.547"
+          },
+          {
+            "time_ns": "4524001000",
+            "time_ms": "4524",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "5",
+            "verification_host_us": "46.754"
+          },
+          {
+            "time_ns": "5548001000",
+            "time_ms": "5548",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "6",
+            "verification_host_us": "196.811"
+          },
+          {
+            "time_ns": "6572001000",
+            "time_ms": "6572",
+            "target_cell_id": "2",
+            "reason": "network_timeout",
+            "policy_action": "reject",
+            "risk_fixture": "none",
+            "transaction_id": "7",
+            "verification_host_us": "57.692"
+          }
+        ],
+        "handover_start": [],
+        "handover_complete": [],
+        "baseline": [
+          {
+            "seed": "1",
+            "run": "1",
+            "speed_mps": "10",
+            "ue_start_x_m": "100",
+            "ue_end_x_m": "190",
+            "source_cell_id": "1",
+            "tx_packets": "800",
+            "rx_packets": "781"
+          }
+        ],
+        "reference_summary": [
+          {
+            "reports": "7",
+            "dual_reports": "7"
+          }
+        ],
+        "handover_summary": [
+          {
+            "mode": "secure",
+            "target_reports": "7",
+            "starts": "0",
+            "completions": "0",
+            "final_cell_id": "2",
+            "rx_after_handover": "0"
+          }
+        ],
+        "rrc_connection": [
+          {
+            "time_s": "0.0315357",
+            "imsi": "3",
+            "cell_id": "1",
+            "rnti": "4",
+            "time_ns": "31535713"
+          },
+          {
+            "time_s": "6.83154",
+            "imsi": "3",
+            "cell_id": "2",
+            "rnti": "4",
+            "time_ns": "6831535713"
+          }
+        ],
+        "rrc_link_failure": [
+          {
+            "time_ns": "6655035713",
+            "cell_id": "1"
+          }
+        ]
+      }
+    }
+  }
+}

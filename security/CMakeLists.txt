@@ -68,7 +68,13 @@ if(NS3_BUILD)
     target_link_libraries(async-verification-test PRIVATE handover-security
                           "${NS3_nr}" "${NS3_core}")
     foreach(fixture duplicate superseded withdrawn connection-loss confirmation-first timeout-first
-                    renew-expired)
+                    renew-expired two-neighbours)
         add_test(NAME async-${fixture} COMMAND async-verification-test ${fixture})
     endforeach()
+    add_test(NAME three-gnb-admitted COMMAND secureai-ho-secure
+             --threeGnb=1 --networkAuth=1 --handover=secure)
+    add_test(NAME three-gnb-invalid-key COMMAND secureai-ho-secure
+             --threeGnb=1 --networkAuth=1 --handover=secure-invalid-key)
+    add_test(NAME three-gnb-timeout COMMAND secureai-ho-secure
+             --threeGnb=1 --networkAuth=1 --handover=secure --networkDelayMs=60 --expectNetworkReject=1)
 endif()

@@ -72,6 +72,12 @@ void Run(const std::string& scenario)
             neighbour.haveRsrpResult = true;
             neighbour.rsrpResult = 70;
             results.measResultListEutra.push_back(neighbour);
+            if (scenario == "two-neighbours")
+            {
+                neighbour.physCellId = cell == 2 ? 3 : 2;
+                neighbour.rsrpResult = 65;
+                results.measResultListEutra.push_back(neighbour);
+            }
         }
         gate->GetNrHandoverManagementSapProvider()->ReportUeMeas(4, results);
     };
@@ -116,6 +122,18 @@ void Run(const std::string& scenario)
         confirm();
         expected = {{1, "mutually_verified"}};
         expectedStarts = 1;
+    }
+    else if (scenario == "two-neighbours")
+    {
+        report(2);
+        Check(requests.size() == 1, "Duplicate dual report opened another transaction");
+        report(3);
+        confirm();
+        report(2);
+        obtainReply();
+        report(0);
+        exchange.Confirmation(3, *response);
+        expected = {{1, "candidate_superseded"}, {2, "unprovisioned"}, {3, "candidate_withdrawn"}};
     }
     else if (scenario == "superseded")
     {

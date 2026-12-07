@@ -17,6 +17,7 @@ class GatedA3 : public ns3::NrA3RsrpHandoverAlgorithm,
     std::function<bool(uint16_t, uint16_t)> authorize;
     std::function<void(uint16_t, uint16_t)> requestVerification;
     std::function<void(uint16_t)> withdraw;
+    std::function<void(uint16_t, const ns3::NrRrcSap::MeasResults&)> observeA3;
     void StartVerifiedHandover(uint16_t rnti, uint16_t target);
 
   private:
