@@ -18,11 +18,12 @@ CASES = {
 }
 
 
-def collect(binary, directory, rng_run, speed, case):
+def collect(binary, directory, rng_run, speed, case, profile="steady", expected_phy=None):
     mode, fixture, action = CASES[case]
     result = subprocess.run(
         [str(binary), f"--handover={mode}", f"--riskFixture={fixture}", "--observeRecovery=1",
-         "--seed=1", f"--run={rng_run}", f"--speedMps={speed}"],
+         "--seed=1", f"--run={rng_run}", f"--speedMps={speed}", f"--mobilityProfile={profile}",
+         f"--recordPhy={int(expected_phy is not None)}"],
         cwd=directory, capture_output=True, text=True, timeout=60,
     )
     if result.returncode:
@@ -34,6 +35,8 @@ def collect(binary, directory, rng_run, speed, case):
     connections = parse_trace(output, "rrc_connection")
     failures = parse_trace(output, "rrc_link_failure")
     decisions = parse_trace(output, "security_decision")
+    if expected_phy is not None and parse_trace(output, "ue_phy") != expected_phy:
+        raise ValueError(f"{case}, run {rng_run}, {profile}: changed pre-decision measurements")
     if (
         len(connections) != int(recovery["connections"])
         or len(failures) != int(recovery["link_failures"])
