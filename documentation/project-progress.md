@@ -1,5 +1,7 @@
 # SecureAI-HO project progress
 
+Development closed at Phase 14. Entries below are dated engineering checkpoints. Their forward-looking statements describe the project at the time of each entry. See the [final submission summary](final-project-summary.md) for the verified scope and [future work](future-work/phase15-plan.md) for the archived proposal.
+
 ## Phase 14 three-gNB reference
 
 The validated simulator and evidence are in `d235e7b`. All 28 CTest cases and both upstream NR handover suites passed. Three matched runs and an independent repeat produced identical simulated fields. All 15 source reports contained both neighbours. Across the three cases, one verified transaction completed handover, seven invalid-key transactions timed out, and seven delayed transactions discarded obsolete confirmations. Both withheld runs later reconnected outside the gate. Dashboard AppTest exercised all three recorded cases, report selection and both existing dashboard views. [Reference method and results](phase14.md)
@@ -8,7 +10,7 @@ At checkpoint review, the standalone `experiments/replay_policy.py` and its `exp
 
 The nested `wirless project/` was a separate dirty checkout at `8a82c3a`. Its replay sources matched the outer versions. It remains intact and locally excluded through the outer checkout's Git info/exclude. A separate root-level file named `replay_policy.py` contained ANSI-colored terminal diff output. The original bytes are preserved locally as `results/runs/checkpoint-recovery-diff.ansi.txt`. Tracked source and research text decoded as UTF-8. The new evidence reader and writer specify UTF-8 explicitly.
 
-The next experiment should vary geometry and mobility across held-out seeds with one UE and independent credentials for both targets. Measure how often a fresh report supersedes a pending nomination before considering ranking or multi-UE operation.
+The proposed extension with independent credentials for both targets is recorded under [future work](future-work/phase15-plan.md).
 
 ## Phase 13 completion
 

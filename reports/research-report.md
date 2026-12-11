@@ -1,5 +1,7 @@
 # SecureAI-HO
 
+This report focuses on the historical matched campaign. The [final Phase 14 summary](../documentation/final-project-summary.md) also covers the integrated UDP experiments, three-cell reference, offline policy replay and submission verification.
+
 ## Experimental security for measurement-driven 5G NR handover
 
 ### Abstract
@@ -81,4 +83,4 @@ The campaign covers two cells, one UE, a fixed nine-second horizon and modeled l
 
 A separate 19 s campaign reproduced this limitation. All 24 runs withheld for an invalid key or review experienced a link failure and later established a new RRC connection on cell 2, without an A3 handover. The mean largest UDP reception gap was 184.32 ms in both withheld arms and 21.82 ms in the verified arm. [Extended recovery campaign](../documentation/recovery.md)
 
-Under the tested conditions, the implemented gate retained the stock A3 completion and UDP outcomes for valid credentials and blocked every controlled invalid-credential event. Further work should establish authenticated behavioral labels on more diverse ns-3 traces, evaluate a genuine ML policy against the rules-only arm, and model message exchange and reconnection before drawing system-level security or performance conclusions.
+Under the tested conditions, the implemented gate retained the stock A3 completion and UDP outcomes for valid credentials and blocked every controlled invalid-credential event. Later experiments measured the modeled UDP exchange and observed reconnection after withholding. Independently labeled behavior and prospective ML admission across diverse conditions remain future work. [Final results and scope](../documentation/final-project-summary.md)

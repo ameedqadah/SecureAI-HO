@@ -1,4 +1,6 @@
-# Phase 15 plan — two-candidate asynchronous handover
+# Future work proposal — two-candidate asynchronous handover (Phase 15)
+
+Development ended at Phase 14. The experimental design below is retained for academic discussion. All proposed runs, measures and acceptance criteria below are hypothetical. The submitted results are in the [final project summary](../final-project-summary.md).
 
 ## Current checkpoint
 
@@ -78,4 +80,4 @@ If the switching geometry does not naturally produce replacement during pending 
 
 ## Work boundary
 
-This file defines the planned experiment only. It does not implement Phase 15, modify the simulation, or change the Phase 14 evidence. Start implementation in a separate change after reviewing this matrix and acceptance criteria.
+This proposal and subsequent extensions are outside the final university submission's implementation scope.

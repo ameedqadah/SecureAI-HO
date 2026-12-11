@@ -8,7 +8,7 @@ In Ubuntu Bash, after approval for system changes:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y g++-13 cmake ninja-build libc6-dev
+sudo apt-get install -y git python3 g++-13 cmake ninja-build libc6-dev libssl-dev time
 dpkg-query -W g++-13 cmake ninja-build libc6-dev git python3
 ```
 

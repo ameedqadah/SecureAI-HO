@@ -131,7 +131,7 @@
         <tr><td>Held-out synthetic weak-target behavior vs benign bursts</td><td>ROC-AUC 0.880 for Isolation Forest. 26 of 64 flagged at the chosen threshold.</td></tr>
       </tbody>
     </table>
-    <p class="takeaway">Matched first reports carried the same radio measurements across credential conditions. The synthetic behavior result needs validation on measured simulator or field telemetry.</p>
+    <p class="takeaway">Matched first reports carried the same radio measurements across credential conditions. In a separate simulator mobility study, a velocity-change rule reached AUC 1.000 on the held-out movement profile. Field detection remains unmeasured.</p>
   </section>
 
   <section id="slide-8" class="slide" aria-labelledby="title-8">
@@ -149,10 +149,10 @@
   </section>
 
   <section id="slide-9" class="slide" aria-labelledby="title-9">
-    <h2 id="title-9">Conclusions and next experiment</h2>
+    <h2 id="title-9">Campaign conclusions and Phase 14 follow-up</h2>
     <div class="columns">
       <section><h3>Observed in the campaign</h3><p>The overlay completed all verified transfers and rejected all 152 credential-invalid candidate events.</p></section>
-      <section><h3>Needed for a stronger claim</h3><p>Model message exchange and reconnection. Collect independently labeled authenticated behavior, then compare ML-assisted policy with the rules-only gate.</p></section>
+      <section><h3>Three-cell reference</h3><p>The verified UDP exchange took 20.112 ms. Both withheld runs later reconnected after link failure. Independent credentials for both targets and online ranking remain future work.</p></section>
     </div>
     <p class="takeaway"><a href="research-report.md">Research report and references</a> · <a href="defense-qa.md">Defense questions</a> · <a href="evidence/summary.json">Experiment statistics</a></p>
   </section>

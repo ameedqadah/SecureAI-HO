@@ -1,6 +1,6 @@
 # Reproduce SecureAI-HO
 
-The repository contains source code, setup commands, test cases and the defense deliverables. A compact snapshot of the final campaign is available in [reports/evidence](../reports/evidence). Large or transient generated outputs are ignored in Git.
+The [final README](../README.md) covers the self-contained submission ZIP, bundled dependencies and demonstration. A Git checkout contains the [campaign snapshot](../reports/evidence). The ZIP also includes the generated datasets and offline reports. Use fresh output paths for repeat runs.
 
 ## Simulator and regression suite
 
@@ -23,10 +23,10 @@ From the repository root in Ubuntu Bash:
 ```bash
 python3 datasets/generate.py \
   --binary "$HOME/secureai-ho-toolchain/reproduction-build/secureai-ho-secure" \
-  --output datasets/generated/phase6-verified
+  --output "$HOME/secureai-ho-toolchain/reproduction-build/phase6-repeat"
 python3 -m experiments.evaluate \
   --binary "$HOME/secureai-ho-toolchain/reproduction-build/secureai-ho-secure" \
-  --output results/runs/phase11-final
+  --output "$HOME/secureai-ho-toolchain/reproduction-build/campaign-repeat"
 ```
 
 Use fresh output directories. The dataset has 36 runs and 164 matched observations. The final campaign has 60 runs. Compare simulated fields against the [committed evidence](../reports/evidence/runs.csv). Host CPU, elapsed verification time, peak RSS and binary hashes can vary by build or host.
@@ -39,4 +39,4 @@ A `git archive` snapshot of `0c84d3a` was extracted and built in a fresh CMake d
 
 ## Defense format
 
-Open [defense.html](../reports/defense.html) in a browser and use the navigation buttons or arrow keys. The deck reads its evidence figure from the adjacent `evidence` directory. Keep the directory layout when copying it to another machine. Browser printing outputs all nine slides. The main report includes the architecture and experiment diagrams, and the accompanying Q&A covers measurement and security limitations.
+Open [defense.html](../reports/defense.html) in a browser and use the navigation buttons or arrow keys. The deck reads its evidence figure from the adjacent `evidence` directory. Keep the directory layout when copying it to another machine. Browser printing outputs all nine slides. The main report includes the architecture and experiment diagrams, and the accompanying Q&A covers measurement and security limitations. The [final summary](final-project-summary.md) lists the recommended figures for the written report and PowerPoint.
